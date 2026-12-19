@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nuestra Galería · Recuerdos compartidos</title>
+<meta name="description" content="Una galería privada para compartir fotos y videos con las personas que quieres: álbumes, favoritos, reacciones y comentarios.">
+<meta name="theme-color" content="#0b0a10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Galería">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://lcpyocjutxdishxridmx.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- ====================== ICONOS (sprite SVG) ====================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-logo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.6" cy="9.6" r="1.7" fill="currentColor" stroke="none"/><path d="M4.4 17.4l5-4.6 3.4 3 2.7-2.4 4.3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 20h14"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0l-4.5-4.5M12 16l4.5-4.5M5 20h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.4 5.95.7-4.4 4.1 1.15 5.9L12 16.9l-5.25 2.8 1.15-5.9-4.4-4.1 5.95-.7z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.9 13h9.2l.9-13M10 11v5.5M14 11v5.5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 5H5v14h5M15 8l4 4-4 4M19 12H9"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5h3.7l2 2.5h7.3A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/></symbol>
+<symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5h3.7l2 2.5h7.3A2.5 2.5 0 0121 10v7.5a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5z"/><path d="M12 11v5M9.5 13.5h5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="M4.5 17.2l5-4.5 3.4 3 2.6-2.3 4 3.8"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3.5"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+<symbol id="i-comment" viewBox="0 0 24 24"><path d="M4 5.5h16v11.2H9.2L4 20.5z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3.3-3.3a4 4 0 00-5.7-5.7L11.8 6.5"/><path d="M14 10a4 4 0 00-5.7 0l-3.3 3.3a4 4 0 005.7 5.7l1.5-1.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 15.5H3z"/><path d="M12 10v4.2M12 17.2v.1"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.1"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M10 5.8A9.6 9.6 0 0112 5.5C18 5.5 21.5 12 21.5 12a17 17 0 01-2.7 3.6M6.3 7.4A16.6 16.6 0 002.5 12S6 18.5 12 18.5c.9 0 1.8-.2 2.6-.4M9.9 9.9a3 3 0 004.2 4.2"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-.9 2-1.9 0-1.6-1.5-1.8-1.5-3 0-.9.8-1.6 1.8-1.6h2.2a4 4 0 004-4c0-3.5-3.8-6.5-8.5-6.5z"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="11.5" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="9" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5 7.6 7.6 0 00-6.3 3.4M4.5 4.5v4h4"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4L3.5 10.5l6.7 2.8L13 20z"/><path d="M10.2 13.3L20 4"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.2 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+<symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M4 12.5l8 4.2 8-4.2M4 16.5l8 4.2 8-4.2"/></symbol>
+</defs></svg>
+
+<!-- ====================== PANTALLA DE CARGA ====================== -->
+<div id="splash"><div class="splash-in"><span class="logo"><svg class="i"><use href="#i-logo"/></svg></span><span>Nuestra Galería</span></div></div>
+
+<!-- ====================== ESTADOS DE ERROR / CONFIGURACIÓN ====================== -->
+<div id="setup" class="center hide"><div class="card">
+  <h2>Falta conectar Supabase</h2>
+  <p>Abre <code>app.js</code> y rellena <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> con los datos de tu proyecto (Supabase → Project Settings → API). Después ejecuta <code>schema.sql</code> en el SQL Editor.</p>
+  <p>Sigue la guía completa en <code>GUIA.md</code>.</p>
+</div></div>
+
+<div id="fatal" class="center hide"><div class="card">
+  <h2>No se pudo iniciar la página</h2>
+  <p id="fatalT"></p>
+  <p style="font-size:.86rem">Abre la consola del navegador (F12 → Console) para ver más detalles.</p>
+</div></div>
+
+<!-- ====================== ACCESO ====================== -->
+<div id="auth" class="hide">
+  <div class="auth-shell">
+    <section class="auth-show">
+      <div class="auth-brand"><span class="logo"><svg class="i"><use href="#i-logo"/></svg></span>Nuestra Galería</div>
+      <div class="auth-art" aria-hidden="true">
+        <div class="auth-card c1"><svg class="i"><use href="#i-image"/></svg></div>
+        <div class="auth-card c2"><svg class="i"><use href="#i-heart"/></svg></div>
+        <div class="auth-card c3"><svg class="i"><use href="#i-video"/></svg></div>
+      </div>
+      <h1>Guarda los momentos que <em>nos unen.</em></h1>
+      <p>Una galería privada para compartir fotos y videos con las personas que quieres.</p>
+      <ul class="auth-feats">
+        <li><svg class="i"><use href="#i-folder"/></svg>Álbumes compartidos, favoritos y papelera</li>
+        <li><svg class="i"><use href="#i-heart"/></svg>Reacciones y comentarios en cada recuerdo</li>
+        <li><svg class="i"><use href="#i-upload"/></svg>Subida rápida y optimizada desde el móvil</li>
+      </ul>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-tabs" id="authTabs" role="tablist">
+        <button type="button" data-tab="in" class="on" role="tab">Entrar</button>
+        <button type="button" data-tab="up" role="tab">Crear cuenta</button>
+      </div>
+      <h2 id="authTitle">Bienvenido de nuevo</h2>
+      <p class="sub" id="authSub">Entra con tu cuenta para ver los recuerdos.</p>
+      <form id="authForm" novalidate>
+        <label class="field hide" id="fName"><span>Nombre</span>
+          <div class="inp"><svg class="i"><use href="#i-user"/></svg><input id="aName" name="name" placeholder="¿Cómo te llamas?" autocomplete="name" maxlength="40"></div>
+        </label>
+        <label class="field"><span>Correo electrónico</span>
+          <div class="inp"><svg class="i"><use href="#i-mail"/></svg><input id="aMail" name="email" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="username" autocapitalize="off" inputmode="email" spellcheck="false"></div>
+        </label>
+        <label class="field"><span>Contraseña</span>
+          <div class="inp"><svg class="i"><use href="#i-lock"/></svg><input id="aPass" name="password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password" maxlength="72"><button type="button" class="peek" id="aEye" aria-label="Mostrar u ocultar contraseña"><svg class="i"><use href="#i-eye"/></svg></button></div>
+        </label>
+        <div class="auth-row"><a href="#" id="aForgot">¿Olvidaste tu contraseña?</a></div>
+        <div class="msg" id="aMsg" role="alert"></div>
+        <button class="btn big" id="aSubmit" type="submit">Entrar</button>
+      </form>
+      <div class="auth-foot" id="authFoot">¿No tienes cuenta? <a href="#" id="aSwitch">Crear una</a></div>
+    </section>
+  </div>
+</div>
+
+<!-- ====================== APLICACIÓN ====================== -->
+<div id="app" class="hide">
+  <div class="app-shell">
+
+    <!-- Barra lateral -->
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="logo"><svg class="i"><use href="#i-logo"/></svg></span>
+        <div><b>Nuestra Galería</b><small>recuerdos compartidos</small></div>
+      </div>
+      <button class="nav-item upload" data-action="upload" type="button"><svg class="i"><use href="#i-upload"/></svg>Subir recuerdos</button>
+      <div class="nav" id="sideNav"></div>
+      <div class="aq-head"><span class="nav-label">Álbumes</span><button class="aq-add" data-action="new-album" title="Nuevo álbum" aria-label="Nuevo álbum" type="button"><svg class="i" style="width:.95rem;height:.95rem"><use href="#i-plus"/></svg></button></div>
+      <div class="album-quick" id="sideAlbumList"></div>
+      <div class="side-foot">
+        <button class="btn ghost small" data-action="themes" type="button" style="width:100%;justify-content:flex-start"><svg class="i"><use href="#i-palette"/></svg>Apariencia · <span id="sideThemeName" style="color:var(--soft);font-weight:500;margin-left:.1rem">Crepúsculo</span></button>
+        <div class="side-card">
+          <div class="side-user">
+            <button class="lb-av" id="sideAvBtn" data-action="profile" type="button" aria-label="Mi perfil"></button>
+            <div class="who"><b id="sideUserName">—</b><small id="sideUserBio">Añade una bio</small></div>
+          </div>
+          <div class="side-actions">
+            <button class="btn ghost small" data-action="edit-profile" type="button"><svg class="i"><use href="#i-edit"/></svg>Editar</button>
+            <button class="btn ghost small" data-action="logout" type="button" title="Cerrar sesión" style="flex:0 0 auto"><svg class="i"><use href="#i-logout"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <!-- Barra superior -->
+      <header id="topbar">
+        <button class="ib" id="menuBtn" aria-label="Abrir menú" type="button"><svg class="i"><use href="#i-menu"/></svg></button>
+        <span class="top-title" id="topTitle">Inicio</span>
+        <div class="top-sp"></div>
+        <button class="ib" id="topRefresh" title="Actualizar" aria-label="Actualizar" type="button"><svg class="i"><use href="#i-refresh"/></svg></button>
+        <button class="btn" id="topUpload" data-action="upload" type="button"><svg class="i"><use href="#i-upload"/></svg><span>Subir</span></button>
+        <button class="top-user" id="topUser" data-action="profile" type="button" aria-label="Mi perfil"><span id="topAvatar"></span><span id="topName">—</span></button>
+      </header>
+
+      <main id="content">
+        <!-- Portada (Inicio) -->
+        <section id="hero" class="hero">
+          <div class="hero-bg" id="heroBg"></div>
+          <div>
+            <span class="eyebrow"><svg class="i"><use href="#i-sparkles"/></svg>Nuestra galería compartida</span>
+            <h1>Todos los <em>recuerdos</em>, en un solo lugar.</h1>
+            <p class="lede">Sube fotos y videos, organízalos en álbumes y revívelos juntos: reacciones, comentarios y favoritos.</p>
+            <div class="hero-cta">
+              <button class="btn" id="heroUpload" data-action="upload" type="button"><svg class="i"><use href="#i-upload"/></svg>Subir fotos o videos</button>
+              <button class="btn ghost" id="heroAlbum" data-action="new-album" type="button"><svg class="i"><use href="#i-folder-plus"/></svg>Crear álbum</button>
+            </div>
+            <div class="hero-stats" id="heroStats"></div>
+          </div>
+          <div class="hero-mosaic" id="heroMosaic"></div>
+        </section>
+
+        <!-- Cabecera dinámica para el resto de vistas -->
+        <section id="pageHead" class="page-head hide"></section>
+
+        <!-- Aviso -->
+        <div id="notice" class="notice hide"></div>
+
+        <!-- Buscador y filtros -->
+        <div id="toolbar" class="toolbar">
+          <div class="searchbox">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input id="searchInput" type="search" placeholder="Buscar por descripción, persona o álbum…" autocomplete="off" aria-label="Buscar">
+            <button class="clear hide" id="searchClear" type="button" aria-label="Borrar búsqueda"><svg class="i" style="width:.85rem;height:.85rem"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="seg" id="kindSeg" role="group" aria-label="Tipo de recuerdo">
+            <button type="button" data-kind="all" class="on">Todo</button>
+            <button type="button" data-kind="image">Fotos</button>
+            <button type="button" data-kind="video">Videos</button>
+          </div>
+          <select id="sortSel" aria-label="Ordenar">
+            <option value="recent">Más recientes</option>
+            <option value="oldest">Más antiguos</option>
+            <option value="reactions">Más reaccionados</option>
+            <option value="comments">Más comentados</option>
+            <option value="random">Sorpréndeme</option>
+          </select>
+          <button class="ib" id="viewBtn" type="button" title="Cambiar vista" aria-label="Cambiar vista"></button>
+          <button class="ib" id="densityBtn" type="button" title="Cambiar tamaño de la cuadrícula" aria-label="Cambiar tamaño de la cuadrícula"></button>
+        </div>
+        <div id="resultLine" class="result-line hide"></div>
+
+        <!-- Vista de álbumes -->
+        <section id="albumsView" class="hide"><div id="albumsGrid" class="albums-grid"></div></section>
+
+        <!-- Rejilla de recuerdos -->
+        <div id="grid" class="grid"></div>
+        <div id="loadingMore" class="loading-more hide"><span class="up-spin" style="margin-right:.5rem"></span>Cargando más recuerdos…</div>
+
+        <!-- Vacío -->
+        <div id="empty" class="empty hide">
+          <span class="empty-ic" id="emptyIc"><svg class="i"><use href="#i-image"/></svg></span>
+          <b id="emptyTitle">Todavía no hay recuerdos aquí</b>
+          <p id="emptyText">¡Sube el primero y empieza la colección!</p>
+          <button class="btn" id="emptyAction" type="button"><svg class="i"><use href="#i-upload"/></svg>Subir recuerdos</button>
+        </div>
+        <div id="sentinel" class="sentinel"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Navegación inferior (móvil) -->
+  <nav id="bottomNav" aria-label="Navegación principal">
+    <button class="bn-item" data-nav="inicio" type="button"><svg class="i"><use href="#i-layers"/></svg>Inicio</button>
+    <button class="bn-item" data-nav="albums" type="button"><svg class="i"><use href="#i-folder"/></svg>Álbumes</button>
+    <button class="bn-fab" data-action="upload" type="button" aria-label="Subir recuerdos"><svg class="i"><use href="#i-upload"/></svg></button>
+    <button class="bn-item" data-nav="fav" type="button"><svg class="i"><use href="#i-star"/></svg>Favoritas</button>
+    <button class="bn-item" data-nav="profile" type="button"><svg class="i"><use href="#i-user"/></svg>Perfil</button>
+  </nav>
+</div>
+
+<!-- ====================== MENÚ LATERAL MÓVIL ====================== -->
+<div id="drawer" class="hide">
+  <div class="scrim" id="drawerScrim"></div>
+  <aside>
+    <div class="drawer-head"><span>Menú</span><button class="ib" id="dClose" type="button" aria-label="Cerrar menú"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="drawer-user">
+      <span id="dAv"></span>
+      <div class="txt"><b id="dHello">—</b><small id="dBio">Añade una bio</small></div>
+      <button class="ib sm" data-action="edit-profile" type="button" aria-label="Editar perfil"><svg class="i" style="width:1rem;height:1rem"><use href="#i-edit"/></svg></button>
+    </div>
+    <div class="nav">
+      <button class="nav-item" data-nav="inicio" type="button"><svg class="i"><use href="#i-layers"/></svg>Inicio</button>
+      <button class="nav-item" data-nav="fav" type="button"><svg class="i"><use href="#i-star"/></svg>Favoritas</button>
+      <button class="nav-item" data-nav="albums" type="button"><svg class="i"><use href="#i-folder"/></svg>Álbumes</button>
+      <button class="nav-item" data-nav="profile" type="button"><svg class="i"><use href="#i-user"/></svg>Mi perfil</button>
+      <button class="nav-item" data-nav="trash" type="button"><svg class="i"><use href="#i-trash"/></svg>Papelera</button>
+    </div>
+    <button class="btn ghost" data-action="themes" type="button" style="justify-content:flex-start"><svg class="i"><use href="#i-palette"/></svg>Apariencia y temas</button>
+    <label class="switch"><span>Subir en calidad original</span><input type="checkbox" id="dOrig"><i></i></label>
+    <div class="drawer-foot"><button class="btn ghost" data-action="logout" type="button" style="width:100%"><svg class="i"><use href="#i-logout"/></svg>Cerrar sesión</button></div>
+  </aside>
+</div>
+
+<!-- ====================== VISOR (LIGHTBOX) ====================== -->
+<div id="lb" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Visor de recuerdos">
+  <div class="lb-backdrop" id="lbBackdrop"></div>
+  <div class="lb-top">
+    <span class="lb-count" id="lbCount"></span>
+    <div class="lb-tools">
+      <button class="lbt" id="lbSlideshow" type="button" title="Pase de diapositivas" aria-label="Pase de diapositivas"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="lbt" id="lbZoom" type="button" title="Acercar" aria-label="Acercar"><svg class="i"><use href="#i-zoom"/></svg></button>
+      <button class="lbt" id="lbClose" type="button" title="Cerrar (Esc)" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="lb-shell">
+    <div class="lb-stage" id="lbStage">
+      <button class="lb-nav prev" id="lbPrev" type="button" aria-label="Anterior"><svg class="i"><use href="#i-prev"/></svg></button>
+      <div class="lb-media" id="lbMedia"></div>
+      <button class="lb-nav next" id="lbNext" type="button" aria-label="Siguiente"><svg class="i"><use href="#i-next"/></svg></button>
+    </div>
+    <aside class="lb-panel" id="lbPanel">
+      <div class="lb-author">
+        <button class="lb-av" id="lbAvBtn" type="button" aria-label="Ver perfil"></button>
+        <div class="lb-author-txt"><button class="lb-name" id="lbName" type="button"></button><span class="lb-date" id="lbDate"></span></div>
+      </div>
+      <div class="lb-cap" id="lbCap"></div>
+      <div class="lb-react" id="lbRx"></div>
+      <div class="lb-actions" id="lbActions"></div>
+      <div class="lb-comments">
+        <div class="cm-head"><b>Comentarios</b><span id="lbCmCount"></span></div>
+        <div class="cm-list" id="lbCmList"></div>
+        <form class="cm-form" id="lbCmForm" autocomplete="off">
+          <input id="lbCmInput" maxlength="500" placeholder="Escribe un comentario…" aria-label="Escribe un comentario">
+          <button class="cm-send" id="lbCmSend" type="submit" aria-label="Enviar comentario"><svg class="i"><use href="#i-send"/></svg></button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ====================== COLA DE SUBIDA ====================== -->
+<div id="uploader" class="hide" aria-live="polite">
+  <div class="up-head">
+    <div class="ttl"><b>Subiendo recuerdos</b><span id="upSummary">Preparando…</span></div>
+    <select id="upAlbum" aria-label="Álbum de destino"></select>
+    <button class="ib" id="upClose" type="button" aria-label="Cerrar panel de subida"><svg class="i" style="width:.95rem;height:.95rem"><use href="#i-minus"/></svg></button>
+  </div>
+  <div class="up-progress"><i id="upBar"></i></div>
+  <div class="up-list" id="upList"></div>
+  <div class="up-foot"><span id="upMsg"></span><button class="btn ghost hide" id="upRetry" type="button">Reintentar fallidos</button></div>
+</div>
+
+<!-- ====================== SOLTAR ARCHIVOS ====================== -->
+<div id="drop" class="hide"><div class="drop-card"><svg class="i"><use href="#i-upload"/></svg><b>Suelta las fotos o videos aquí</b><span>Se subirán a tu galería</span></div></div>
+
+<!-- ====================== MODAL Y TOASTS ====================== -->
+<dialog id="modal" class="modal"></dialog>
+<div id="toasts" aria-live="polite"></div>
+
+<input type="file" id="file" accept="image/*,video/*" multiple hidden>
+<input type="file" id="avatarFile" accept="image/*" hidden>
+
+</body>
+</html>
