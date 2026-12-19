@@ -1,7 +1,7 @@
 /* Nuestra Galería · Service Worker
    Guarda solo los archivos propios de la web (HTML, CSS, JS, iconos).
    Las fotos, videos y datos de Supabase nunca pasan por la caché. */
-const CACHE = "galeria-v3";
+const CACHE = "galeria-v4";
 const ASSETS = [
   "./",
   "index.html",

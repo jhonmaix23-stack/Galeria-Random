@@ -12,7 +12,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://lcpyocjutxdishxridmx.supabase.co" crossorigin>
+<link rel="preconnect" href="https://qqtrrpcwcnkgouldyxqx.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,6 +67,17 @@
 <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.2 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
 <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M4 12.5l8 4.2 8-4.2M4 16.5l8 4.2 8-4.2"/></symbol>
+<symbol id="i-select" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 12.2l2.8 2.8 5.2-5.6"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8.2 7.8M12 4l3.8 3.8"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-contract" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="8.6" cy="8.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.25" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.25" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5v5h3.7L13 18.5v-13L7.7 9.5H4z"/><path d="M16 9a4.2 4.2 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></symbol>
+<symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.7L13 18.5v-13L7.7 9.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+<symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0l-5.5 5.5M12 5l5.5 5.5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.2"/><path d="M3.2 20c.2-3.2 2.6-5.2 5.8-5.2s5.6 2 5.8 5.2"/><path d="M16 5.3a3.2 3.2 0 010 6M17.5 15.4c2 .5 3.3 2.2 3.5 4.6"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M12 7v8m0 0l-3-3m3 3l3-3M10.5 18h3"/></symbol>
 </defs></svg>
 
 <!-- ====================== PANTALLA DE CARGA ====================== -->
@@ -144,6 +155,10 @@
       <div class="aq-head"><span class="nav-label">Álbumes</span><button class="aq-add" data-action="new-album" title="Nuevo álbum" aria-label="Nuevo álbum" type="button"><svg class="i" style="width:.95rem;height:.95rem"><use href="#i-plus"/></svg></button></div>
       <div class="album-quick" id="sideAlbumList"></div>
       <div class="side-foot">
+        <div class="side-row">
+          <button class="btn ghost small" data-action="install" type="button"><svg class="i"><use href="#i-install"/></svg>Instalar app</button>
+          <button class="btn ghost small side-keys" data-action="shortcuts" type="button" title="Atajos de teclado" aria-label="Atajos de teclado"><svg class="i"><use href="#i-keyboard"/></svg></button>
+        </div>
         <button class="btn ghost small" data-action="themes" type="button" style="width:100%;justify-content:flex-start"><svg class="i"><use href="#i-palette"/></svg>Apariencia · <span id="sideThemeName" style="color:var(--soft);font-weight:500;margin-left:.1rem">Crepúsculo</span></button>
         <div class="side-card">
           <div class="side-user">
@@ -164,6 +179,8 @@
         <button class="ib" id="menuBtn" aria-label="Abrir menú" type="button"><svg class="i"><use href="#i-menu"/></svg></button>
         <span class="top-title" id="topTitle">Inicio</span>
         <div class="top-sp"></div>
+        <span id="netChip" class="net-chip hide" role="status"><svg class="i"><use href="#i-alert"/></svg>Sin conexión</span>
+        <button class="ib" id="topRandom" title="Sorpréndeme (R)" aria-label="Abrir un recuerdo al azar" type="button"><svg class="i"><use href="#i-dice"/></svg></button>
         <button class="ib" id="topRefresh" title="Actualizar" aria-label="Actualizar" type="button"><svg class="i"><use href="#i-refresh"/></svg></button>
         <button class="btn" id="topUpload" data-action="upload" type="button"><svg class="i"><use href="#i-upload"/></svg><span>Subir</span></button>
         <button class="top-user" id="topUser" data-action="profile" type="button" aria-label="Mi perfil"><span id="topAvatar"></span><span id="topName">—</span></button>
@@ -179,11 +196,31 @@
             <p class="lede">Sube fotos y videos, organízalos en álbumes y revívelos juntos: reacciones, comentarios y favoritos.</p>
             <div class="hero-cta">
               <button class="btn" id="heroUpload" data-action="upload" type="button"><svg class="i"><use href="#i-upload"/></svg>Subir fotos o videos</button>
+              <button class="btn ghost" id="heroRandom" type="button"><svg class="i"><use href="#i-dice"/></svg>Sorpréndeme</button>
               <button class="btn ghost" id="heroAlbum" data-action="new-album" type="button"><svg class="i"><use href="#i-folder-plus"/></svg>Crear álbum</button>
             </div>
             <div class="hero-stats" id="heroStats"></div>
+            <div class="hero-social" id="heroSocial"></div>
           </div>
           <div class="hero-mosaic" id="heroMosaic"></div>
+        </section>
+
+        <!-- Historias (Inicio) -->
+        <section id="storiesSec" class="stories-sec hide" aria-label="Historias">
+          <div class="sec-head">
+            <div><span class="eyebrow"><svg class="i"><use href="#i-sparkles"/></svg>Momentos del día</span><h2>Historias</h2></div>
+            <span class="sec-sub">Toca una persona para ver sus recuerdos en pantalla completa.</span>
+          </div>
+          <div class="stories-tray" id="storiesTray"></div>
+        </section>
+
+        <!-- Destacados (Inicio) -->
+        <section id="spotlightSec" class="spotlight-sec hide" aria-label="Lo más querido">
+          <div class="sec-head">
+            <div><span class="eyebrow"><svg class="i"><use href="#i-heart"/></svg>Lo más querido</span><h2>Los favoritos de la familia</h2></div>
+            <span class="sec-sub">Los recuerdos con más reacciones y comentarios.</span>
+          </div>
+          <div class="spot-rail" id="spotRail"></div>
         </section>
 
         <!-- Cabecera dinámica para el resto de vistas -->
@@ -209,8 +246,10 @@
             <option value="oldest">Más antiguos</option>
             <option value="reactions">Más reaccionados</option>
             <option value="comments">Más comentados</option>
+            <option value="popular">Más populares</option>
             <option value="random">Sorpréndeme</option>
           </select>
+          <button class="ib" id="selectBtn" type="button" title="Seleccionar varios (S)" aria-label="Seleccionar varios" aria-pressed="false"></button>
           <button class="ib" id="viewBtn" type="button" title="Cambiar vista" aria-label="Cambiar vista"></button>
           <button class="ib" id="densityBtn" type="button" title="Cambiar tamaño de la cuadrícula" aria-label="Cambiar tamaño de la cuadrícula"></button>
         </div>
@@ -234,6 +273,9 @@
       </main>
     </div>
   </div>
+
+  <!-- Barra de selección múltiple -->
+  <div id="selBar" class="sel-bar hide" role="toolbar" aria-label="Acciones para los recuerdos seleccionados"></div>
 
   <!-- Navegación inferior (móvil) -->
   <nav id="bottomNav" aria-label="Navegación principal">
@@ -263,17 +305,25 @@
       <button class="nav-item" data-nav="trash" type="button"><svg class="i"><use href="#i-trash"/></svg>Papelera</button>
     </div>
     <button class="btn ghost" data-action="themes" type="button" style="justify-content:flex-start"><svg class="i"><use href="#i-palette"/></svg>Apariencia y temas</button>
+    <div class="side-row">
+      <button class="btn ghost small" data-action="install" type="button"><svg class="i"><use href="#i-install"/></svg>Instalar app</button>
+      <button class="btn ghost small side-keys" data-action="shortcuts" type="button" title="Atajos de teclado" aria-label="Atajos de teclado"><svg class="i"><use href="#i-keyboard"/></svg></button>
+    </div>
     <label class="switch"><span>Subir en calidad original</span><input type="checkbox" id="dOrig"><i></i></label>
     <div class="drawer-foot"><button class="btn ghost" data-action="logout" type="button" style="width:100%"><svg class="i"><use href="#i-logout"/></svg>Cerrar sesión</button></div>
   </aside>
 </div>
 
 <!-- ====================== VISOR (LIGHTBOX) ====================== -->
-<div id="lb" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Visor de recuerdos">
+<div id="lb" tabindex="-1" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Visor de recuerdos">
   <div class="lb-backdrop" id="lbBackdrop"></div>
+  <div class="lb-progress" id="lbProgress" aria-hidden="true"><i id="lbProgressBar"></i></div>
   <div class="lb-top">
     <span class="lb-count" id="lbCount"></span>
     <div class="lb-tools">
+      <button class="lbt" id="lbRandom" type="button" title="Sorpréndeme (R)" aria-label="Abrir un recuerdo al azar"><svg class="i"><use href="#i-dice"/></svg></button>
+      <button class="lbt" id="lbFull" type="button" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="i"><use href="#i-expand"/></svg></button>
+      <button class="lbt" id="lbKeys" type="button" title="Atajos de teclado (?)" aria-label="Atajos de teclado"><svg class="i"><use href="#i-keyboard"/></svg></button>
       <button class="lbt" id="lbSlideshow" type="button" title="Pase de diapositivas" aria-label="Pase de diapositivas"><svg class="i"><use href="#i-play"/></svg></button>
       <button class="lbt" id="lbZoom" type="button" title="Acercar" aria-label="Acercar"><svg class="i"><use href="#i-zoom"/></svg></button>
       <button class="lbt" id="lbClose" type="button" title="Cerrar (Esc)" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
@@ -283,6 +333,7 @@
     <div class="lb-stage" id="lbStage">
       <button class="lb-nav prev" id="lbPrev" type="button" aria-label="Anterior"><svg class="i"><use href="#i-prev"/></svg></button>
       <div class="lb-media" id="lbMedia"></div>
+      <div class="lb-zoom-hint" id="lbZoomHint" aria-live="polite"></div>
       <button class="lb-nav next" id="lbNext" type="button" aria-label="Siguiente"><svg class="i"><use href="#i-next"/></svg></button>
     </div>
     <aside class="lb-panel" id="lbPanel">
@@ -302,6 +353,37 @@
         </form>
       </div>
     </aside>
+  </div>
+</div>
+
+<!-- ====================== HISTORIAS (PANTALLA COMPLETA) ====================== -->
+<div id="stories" tabindex="-1" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Historias">
+  <div class="stories-bg" id="storiesBg"></div>
+  <div class="stories-top">
+    <div class="stories-bars" id="stBars"></div>
+    <div class="stories-head">
+      <button class="st-av" id="stAv" type="button" aria-label="Ver perfil"></button>
+      <div class="st-who"><b id="stName"></b><small id="stTime"></small></div>
+      <button class="lbt st-tool" id="stMute" type="button" title="Silenciar" aria-label="Silenciar"><svg class="i"><use href="#i-volume"/></svg></button>
+      <button class="lbt st-tool" id="stPause" type="button" title="Pausar" aria-label="Pausar"><svg class="i"><use href="#i-pause"/></svg></button>
+      <button class="lbt st-tool" id="stClose" type="button" title="Cerrar (Esc)" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <div class="stories-stage" id="stStage">
+    <div class="stories-media" id="stMedia"></div>
+    <button class="st-nav prev" id="stPrev" type="button" aria-label="Historia anterior"><svg class="i"><use href="#i-prev"/></svg></button>
+    <button class="st-nav next" id="stNext" type="button" aria-label="Historia siguiente"><svg class="i"><use href="#i-next"/></svg></button>
+  </div>
+  <div class="stories-bottom">
+    <div class="stories-cap" id="stCap"></div>
+    <div class="stories-react" id="stReact"></div>
+    <div class="stories-actions">
+      <form class="stories-reply" id="stReplyForm" autocomplete="off">
+        <input id="stReplyInput" maxlength="500" placeholder="Responder con un comentario…" aria-label="Responder a la historia">
+        <button class="cm-send" type="submit" aria-label="Enviar respuesta"><svg class="i"><use href="#i-send"/></svg></button>
+      </form>
+      <button class="btn small ghost st-open" id="stOpenLb" type="button"><svg class="i"><use href="#i-expand"/></svg><span>Ver completa</span></button>
+    </div>
   </div>
 </div>
 
