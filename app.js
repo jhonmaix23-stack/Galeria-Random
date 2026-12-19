@@ -5,8 +5,8 @@
       de Supabase (Project Settings → API). Después ejecuta schema.sql en el
       SQL Editor de Supabase. Tienes la guía paso a paso en GUIA.md.
    ========================================================================== */
-const SUPABASE_URL = "https://lcpyocjutxdishxridmx.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxjcHlvY2p1dHhkaXNoeHJpZG14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2Nzg1MzAsImV4cCI6MjEwNzI1NDUzMH0.Yib6xaMJoHkgt78XlJG3M5nuWhEvqSCymuUOrnxT87Y";
+const SUPABASE_URL = "https://qqtrrpcwcnkgouldyxqx.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFxdHJycGN3Y25rZ291bGR5eHF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzQ1OTMsImV4cCI6MjExMzIxMDU5M30.MiDJsuxtGIJU-SFkcZcWLokrn8eAKNETe0I-uhpIXug";
 const BUCKET = "fotos";
 const MAX_MB = 50;
 const PAGE = 30;
