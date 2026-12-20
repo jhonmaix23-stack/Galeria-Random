@@ -3,7 +3,7 @@
 Esta guía explica, sin conocimientos técnicos previos, cómo conectar y publicar tu galería.
 Solo necesitas hacer **3 cosas**: crear un proyecto en Supabase, ejecutar **un archivo SQL** y pegar dos datos en `app.js`.
 
-La galería es una app web instalable (PWA) hecha con HTML, CSS y JavaScript sin frameworks: fotos, videos, álbumes, favoritos, reacciones, comentarios, **historias**, **selección múltiple**, **visor con zoom** y **papelera con cuenta atrás**, todo en tiempo real.
+La galería es una app web instalable (PWA) hecha con HTML, CSS y JavaScript sin frameworks: fotos, videos, favoritos, reacciones, comentarios, **historias**, **selección múltiple** y **papelera con cuenta atrás**, todo en tiempo real.
 
 ---
 
@@ -60,7 +60,7 @@ En `app.js` (líneas 8 y 9) ya vienen puestas la URL y la clave pública del pro
 
 ¡Listo! Ese único archivo crea y deja preparado **todo**:
 
-- Tablas: `profiles`, `albums`, `media`, `comments`, `favorites`, `reactions`.
+- Tablas: `profiles`, `media`, `comments`, `favorites`, `reactions`.
 - Columnas y mejoras nuevas (descripción, papelera con `deleted_at`, dimensiones, fechas…).
 - Funciones y disparadores (nombres visibles, autores, limpieza, papelera con purga automática a los 7 días, contadores de perfil, etc.).
 - Seguridad RLS: cada usuario ve la galería, pero **solo puede editar o borrar lo suyo**; los favoritos son privados de cada persona; la papelera solo la ve su dueño; los comentarios los puede borrar su autor o el dueño del recuerdo.
@@ -162,7 +162,7 @@ apple-touch-icon.png
 
 Los archivos `.sql` y esta guía (`GUIA.md`) no hacen falta para que la web funcione, pero puedes subirlos también al repositorio; no contienen secretos y sirven de documentación.
 
-> **¿Actualizaste los archivos y no ves los cambios?** El service worker guarda la app en caché (`galeria-v4`). Tras publicar una versión nueva, recarga la página dos veces o fuerza la recarga (Ctrl+F5) para que se active la caché nueva. La próxima vez que abras la web con conexión se actualizará sola.
+> **¿Actualizaste los archivos y no ves los cambios?** El service worker guarda la app en caché (`galeria-v5`). Tras publicar una versión nueva, recarga la página dos veces o fuerza la recarga (Ctrl+F5) para que se active la caché nueva. La próxima vez que abras la web con conexión se actualizará sola.
 
 ---
 
@@ -179,10 +179,11 @@ Los archivos `.sql` y esta guía (`GUIA.md`) no hacen falta para que la web func
 
 Al entrar en **Inicio** verás una portada renovada:
 
-- Un resumen social con el total de **reacciones, comentarios, favoritas y personas** de la galería.
+- Un título editorial («Todos los recuerdos, en un solo lugar»), el resumen de la galería, un mosaico con las últimas fotos y un sello decorativo.
+- Un resumen con cuatro cifras (**Recuerdos, Fotos, Videos y Favoritas**) y las píldoras sociales (**reacciones, comentarios, favoritas y personas**).
 - **Momentos del día (Historias)**: círculos con las historias de cada persona (las tuyas llevan un anillo especial y las ya vistas se atenúan).
 - **Lo más querido**: una fila de destacados con los recuerdos que más reacciones y comentarios han recibido, ordenados con su puesto (#1, #2…).
-- Los botones **Subir fotos o videos**, **Sorpréndeme** (abre un recuerdo al azar), **Crear álbum** y los accesos rápidos de la barra superior (aleatorio, actualizar, subir y perfil).
+- Los botones **Subir fotos o videos** y **Sorpréndeme** (abre un recuerdo al azar), además de los accesos rápidos de la barra superior (aleatorio, actualizar, subir y perfil).
 
 ### Historias
 
@@ -191,7 +192,7 @@ Toca el círculo de una persona en **Momentos del día** para ver sus fotos y vi
 - Arriba hay **barras de progreso** (una por recuerdo) y el nombre de la persona; las historias nuevas se marcan como vistas al pasar por ellas.
 - Avanza o retrocede con los botones laterales, las flechas ← → del teclado, deslizando el dedo o tocando los lados de la pantalla.
 - **Pausa / reanudar** con el botón superior o la barra espaciadora.
-- Si hay videos, el botón de altavoz (o la tecla `M`) activa y silencia el sonido. Las historias empiezan **silenciadas** para no sorprender a nadie.
+- Si hay videos, suenan con el volumen activado por defecto; el botón de altavoz (o la tecla `M`) silencia y vuelve a activar el sonido. La preferencia se recuerda en tu navegador.
 - **Reacciona** con un emoji o **responde con un comentario** sin salir de la historia: se publica como comentario en ese recuerdo.
 - **Ver completa** abre la historia actual en el visor, con todos sus detalles.
 - Cierra con la ✕ o con `Esc`.
@@ -201,7 +202,7 @@ Toca el círculo de una persona en **Momentos del día** para ver sus fotos y vi
 Toca cualquier recuerdo para abrirlo en el visor. Ahí puedes:
 
 - **Moverte** con las flechas ← →, los botones laterales o deslizando en móvil.
-- **Hacer zoom continuo**: rueda del ratón, pellizco con dos dedos, clic o doble clic; con zoom activo, **arrastra** para moverte por la foto. Restablece con `0` o el botón de zoom.
+- Los **videos se reproducen con sonido**; si el navegador bloquea la reproducción automática con audio, se inician silenciados y se activan al primer toque o clic.
 - Lanzar el **pase de diapositivas** (botón ▶ o barra espaciadora), con barra de progreso y avance automático cada ~4 segundos.
 - Abrir **otro recuerdo al azar** (botón del dado o `R`).
 - Activar **pantalla completa** (botón o `F`).
@@ -215,7 +216,7 @@ Puedes seleccionar varios recuerdos a la vez de tres formas: con el botón de **
 
 - Toca los recuerdos para marcarlos (no se abre el visor mientras seleccionas).
 - Con **Seleccionar todo** (o `Ctrl+A` / `Cmd+A`) marcas todos los visibles y con **Quitar todo** los desmarcas.
-- La barra inferior muestra acciones en lote: **favoritas** (añadir las que falten o quitar todas), **mover a álbum**, **descargar** y **mover a papelera**.
+- La barra inferior muestra acciones en lote: **favoritas** (añadir las que falten o quitar todas), **descargar** y **mover a papelera**.
 - Solo se modifican o borran tus propios recuerdos; si seleccionas recuerdos de otras personas, se omiten y se avisa.
 - En la **Papelera**, la selección múltiple permite **restaurar** o **eliminar para siempre** varios a la vez.
 - Sal con la ✕ de la barra, con `Esc` o desmarcando todo y cerrando el modo.
@@ -226,8 +227,8 @@ Lo que borras va a tu **Papelera** (solo tú la ves). Cada recuerdo muestra una 
 
 ### Perfil y orden «Más populares»
 
-- **Mi perfil** muestra estadísticas: recuerdos, álbumes, reacciones recibidas, comentarios recibidos y tus favoritas. En el perfil de otra persona se muestran sus recuerdos, álbumes, reacciones y comentarios recibidos (sus favoritas son privadas y no se enseñan).
-- En la barra de herramientas, el selector de orden incluye **Más recientes** (por defecto), **Más antiguos**, **Más reaccionados**, **Más comentados**, **Más populares** (suma de reacciones y comentarios) y **Sorpréndeme** (orden aleatorio), además de los filtros **Todo / Fotos / Videos** y la búsqueda por descripción, persona o álbum.
+- **Mi perfil** muestra estadísticas: recuerdos, fotos, videos, favoritas, reacciones recibidas y comentarios recibidos. En el perfil de otra persona se muestran sus recuerdos, fotos, videos, reacciones y comentarios recibidos (sus favoritas son privadas y no se enseñan).
+- En la barra de herramientas, el selector de orden incluye **Más recientes** (por defecto), **Más antiguos**, **Más reaccionados**, **Más comentados**, **Más populares** (suma de reacciones y comentarios) y **Sorpréndeme** (orden aleatorio), además de los filtros **Todo / Fotos / Videos** y la búsqueda por descripción o persona.
 - Pulsa `/` o `Ctrl+K` para ir directamente al buscador; `Esc` limpia la búsqueda.
 
 ### Instalar la app y uso sin conexión
@@ -248,7 +249,6 @@ Pulsa `?` en cualquier momento (o el botón de teclado de la barra lateral / vis
 | `Esc` | Cerrar visor, historias, menú o selección |
 | `←` `→` | Visor e historias: anterior y siguiente |
 | `Espacio` | Visor: pase de diapositivas · Historias: pausar |
-| `+` `−` `0` | Visor: acercar, alejar y restablecer zoom |
 | `F` | Visor: pantalla completa |
 | `M` | Historias: activar o silenciar sonido |
 
@@ -272,8 +272,8 @@ Pulsa `?` en cualquier momento (o el botón de teclado de la barra lateral / vis
 | El enlace de recuperar contraseña lleva a `localhost` o da error | Añade la dirección publicada en **Authentication → URL Configuration → Site URL** y **Redirect URLs**. |
 | Los comentarios/reacciones no aparecen en vivo | Ejecuta `schema.sql` otra vez (activa Realtime) y recarga con Ctrl+F5. |
 | No aparece «Instalar app» o no sale el aviso del navegador | Debe estar publicada con HTTPS y estar presentes `manifest.json`, `sw.js` y los iconos. Pulsa **Instalar app**: si el navegador no ofrece instalación nativa, se abre la ayuda con los pasos manuales. Si acabas de publicar, recarga dos veces. |
-| Tras publicar cambios sigo viendo la versión anterior | El service worker mantiene la caché `galeria-v4`. Recarga dos veces o pulsa Ctrl+F5; si hace falta, borra los datos del sitio en el navegador. |
-| Quiero empezar de cero con las fotos | En Supabase → **Storage** borra los archivos del bucket `fotos` y en **Table Editor** vacía las tablas `media`, `albums`, `comments`, `reactions`, `favorites` (no borres `profiles` ni usuarios si no quieres). |
+| Tras publicar cambios sigo viendo la versión anterior | El service worker mantiene la caché `galeria-v5`. Recarga dos veces o pulsa Ctrl+F5; si hace falta, borra los datos del sitio en el navegador. |
+| Quiero empezar de cero con las fotos | En Supabase → **Storage** borra los archivos del bucket `fotos` y en **Table Editor** vacía las tablas `media`, `comments`, `reactions`, `favorites` (no borres `profiles` ni usuarios si no quieres). |
 | Quiero borrar todos los usuarios | En Supabase → **Authentication → Users**. |
 
 ---
@@ -284,4 +284,4 @@ Pulsa `?` en cualquier momento (o el botón de teclado de la barra lateral / vis
 - La clave `anon` puede verse en el navegador; es normal. La seguridad real está en las políticas RLS de `schema.sql`.
 - Nunca pongas la clave `service_role` en `app.js` ni en ningún archivo público.
 - El bucket `fotos` es privado: las imágenes se sirven con enlaces firmados temporales generados por la propia web.
-- Las historias vistas y el silencio de historias se guardan solo en tu navegador (`localStorage`); no son datos de la base de datos.
+- Las historias vistas y la preferencia de sonido de las historias se guardan solo en tu navegador (`localStorage`); no son datos de la base de datos.

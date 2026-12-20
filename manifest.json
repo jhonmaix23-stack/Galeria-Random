@@ -1,7 +1,7 @@
 {
   "name": "Nuestra Galería",
   "short_name": "Galería",
-  "description": "Galería privada para compartir fotos y videos con las personas que quieres: álbumes, favoritos, reacciones y comentarios.",
+  "description": "Galería privada para compartir fotos y videos con las personas que quieres: favoritos, reacciones y comentarios.",
   "lang": "es",
   "dir": "ltr",
   "start_url": "./",

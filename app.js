@@ -56,13 +56,13 @@ const lum = h => { const [r, g, b] = rgb(h); return (.299 * r + .587 * g + .114 
    -------------------------------------------------------------------------- */
 const S = {
   user: null, db: null,
-  nav: "inicio", albumId: null, profileId: null,
+  nav: "inicio", profileId: null,
   search: "", kind: "all", sort: "recent",
   view: lsGet("vista", "grid") === "time" ? "time" : "grid",
   density: lsGet("dens", "comfy") === "compact" ? "compact" : "comfy",
   theme: lsGet("tema", "crepusculo"),
   orig: lsGet("orig", "0") === "1",
-  albums: [], media: [], trash: [],
+  media: [], trash: [],
   favs: new Set(), rx: {}, commentCounts: {}, names: {}, bios: {}, avImg: {}, avPath: {},
   hasTrash: true, ready: false, loading: false, lastLoad: 0, loadToken: 0, purged: false,
   list: [], shown: 0, drawn: 0, lastMonth: "",
@@ -77,8 +77,7 @@ let authMode = "in";
 let pendingAvatarPath = null;
 let installPrompt = null;
 let SPOT = [];
-const Z = { s: 1, x: 0, y: 0, drag: null, pointers: new Map(), pinch: null, draggedAt: 0 };
-const ST = { open: false, uid: null, groups: [], g: 0, media: [], i: 0, paused: false, muted: lsGet("stMute", "1") === "1", elapsed: 0, dur: 5200, lastTs: 0, raf: 0, token: 0, video: null, busy: false };
+const ST = { open: false, uid: null, groups: [], g: 0, media: [], i: 0, paused: false, muted: lsGet("stSound", "1") !== "1", elapsed: 0, dur: 5200, lastTs: 0, raf: 0, token: 0, video: null, busy: false };
 const selectPress = { timer: null, x: 0, y: 0, id: null, at: 0 };
 const urlc = (() => {
   let c = {};
@@ -245,7 +244,7 @@ async function fetchActiveMedia() {
   return res;
 }
 function resetData() {
-  S.albums = []; S.media = []; S.trash = [];
+  S.media = []; S.trash = [];
   S.favs = new Set(); S.rx = {}; S.commentCounts = {}; S.names = {}; S.bios = {}; S.avImg = {}; S.avPath = {};
   S.list = []; S.shown = 0; S.drawn = 0; S.ready = false; S.purged = false; S.lastLoad = 0; S.hasTrash = true;
   S.missingCleanIds = []; S.schemaNoticeShown = false;
@@ -265,11 +264,6 @@ async function loadData(initial = false) {
   }
   const uid = S.user.id;
   const namesP = rpcNames();
-  const albumsP = (async () => {
-    let r = await db.from("albums").select("*").order("created_at", { ascending: true });
-    if (r.error) r = await db.from("albums").select("id,name,user_id,created_at").order("created_at", { ascending: true });
-    return r;
-  })();
   const mediaP = fetchActiveMedia();
   const trashP = S.hasTrash
     ? db.from("media").select("*").eq("user_id", uid).not("deleted_at", "is", null).order("deleted_at", { ascending: false })
@@ -283,7 +277,7 @@ async function loadData(initial = false) {
   })();
   const cmP = db.from("comments").select("media_id");
 
-  const [namesR, albR, medR, trR, favR, rxR, profR, cmR] = await Promise.all([namesP, albumsP, mediaP, trashP, favP, rxP, profP, cmP]);
+  const [namesR, medR, trR, favR, rxR, profR, cmR] = await Promise.all([namesP, mediaP, trashP, favP, rxP, profP, cmP]);
   if (my !== S.loadToken || !S.user || S.user.id !== uid) return;
 
   if (medR.error) {
@@ -292,9 +286,6 @@ async function loadData(initial = false) {
     showNotice(`${ico("alert")}<span><b>No se pudieron cargar los recuerdos:</b> ${esc(errEs(medR.error))}</span><button class="close" data-action="notice-close" type="button" aria-label="Cerrar aviso">${ico("x")}</button>`);
     return;
   }
-
-  S.albums = albR.data || [];
-  if (S.nav === "album" && !S.albums.some(a => a.id === S.albumId)) { S.nav = "albums"; S.albumId = null; }
 
   const profs = profR.data || [];
   const rawMedia = medR.data || [];
@@ -493,9 +484,7 @@ const lazyIO = new IntersectionObserver(es => es.forEach(en => {
   if (en.isIntersecting) { const el = en.target; el.preload = "metadata"; el.src = el.dataset.src; lazyIO.unobserve(el); }
 }), { rootMargin: "900px" });
 
-function countAlbum(id) { let n = 0; for (const m of S.media) if (m.album_id === id) n++; return n; }
 function countUserMedia(uid) { let n = 0; for (const m of S.media) if (m.user_id === uid) n++; return n; }
-function countUserAlbums(uid) { let n = 0; for (const a of S.albums) if (a.user_id === uid) n++; return n; }
 function favCount() { let n = 0; for (const m of S.media) if (S.favs.has(m.id)) n++; return n; }
 function rxCount(m) { return (S.rx[m.id] || []).length; }
 function topEmoji(m) {
@@ -577,46 +566,36 @@ function renderSideNav() {
   const items = [
     { nav: "inicio", label: "Inicio", icon: "layers", count: S.media.length },
     { nav: "fav", label: "Favoritas", icon: "star", count: favCount() },
-    { nav: "albums", label: "Álbumes", icon: "folder", count: S.albums.length },
     { nav: "profile", label: "Mi perfil", icon: "user" },
     { nav: "trash", label: "Papelera", icon: "trash", count: S.trash.length }
   ];
   $("#sideNav").innerHTML = items.map(it => {
-    const on = it.nav === "profile" ? (S.nav === "profile" && S.profileId === me) : (it.nav === "albums" ? (S.nav === "albums" || S.nav === "album") : S.nav === it.nav);
+    const on = it.nav === "profile" ? (S.nav === "profile" && S.profileId === me) : S.nav === it.nav;
     return `<button class="nav-item${on ? " on" : ""}" data-nav="${it.nav}" type="button">${ico(it.icon)}${it.label}${it.count != null ? `<span class="count">${it.count}</span>` : ""}</button>`;
   }).join("");
-}
-function renderAlbumQuick() {
-  const box = $("#sideAlbumList");
-  if (!S.albums.length) { box.innerHTML = `<span class="aq-empty">Aún no hay álbumes</span>`; return; }
-  box.innerHTML = S.albums.map(a => `<button class="aq-item${S.nav === "album" && S.albumId === a.id ? " on" : ""}" data-album-quick="${esc(a.id)}" type="button" title="${esc(a.name)}">${ico("folder")}<span class="nm">${esc(a.name)}</span><span class="n">${countAlbum(a.id)}</span></button>`).join("");
 }
 function renderDrawerState() {
   $$("#drawer [data-nav]").forEach(b => {
     const k = b.dataset.nav;
-    const on = k === "albums" ? (S.nav === "albums" || S.nav === "album") : k === "profile" ? (S.nav === "profile") : S.nav === k;
-    b.classList.toggle("on", on);
+    b.classList.toggle("on", S.nav === k);
   });
 }
 function renderBottomNav() {
   $$("#bottomNav [data-nav]").forEach(b => {
     const k = b.dataset.nav;
-    const on = k === "albums" ? (S.nav === "albums" || S.nav === "album") : k === "profile" ? (S.nav === "profile") : S.nav === k;
-    b.classList.toggle("on", on);
+    b.classList.toggle("on", S.nav === k);
   });
 }
 function renderTopTitle() {
   const t = $("#topTitle"); if (!t) return;
   let txt = "Inicio";
-  if (S.nav === "albums") txt = "Álbumes";
-  else if (S.nav === "fav") txt = "Favoritas";
+  if (S.nav === "fav") txt = "Favoritas";
   else if (S.nav === "trash") txt = "Papelera";
-  else if (S.nav === "album") { const a = S.albums.find(x => x.id === S.albumId); txt = a ? a.name : "Álbum"; }
   else if (S.nav === "profile") txt = S.profileId === (S.user && S.user.id) ? "Mi perfil" : nameOfUser(S.profileId);
   t.textContent = txt;
 }
 function renderChrome() {
-  renderUserBits(); renderSideNav(); renderAlbumQuick(); renderDrawerState(); renderBottomNav(); renderTopTitle();
+  renderUserBits(); renderSideNav(); renderDrawerState(); renderBottomNav(); renderTopTitle();
 }
 
 /* --------------------------------------------------------------------------
@@ -630,7 +609,7 @@ function renderHero() {
     `<div class="hstat"><b>${total}</b><span>Recuerdos</span></div>` +
     `<div class="hstat"><b>${nImg}</b><span>Fotos</span></div>` +
     `<div class="hstat"><b>${nVid}</b><span>Videos</span></div>` +
-    `<div class="hstat"><b>${S.albums.length}</b><span>Álbumes</span></div>`;
+    `<div class="hstat"><b>${favCount()}</b><span>Favoritas</span></div>`;
   let totalRx = 0, totalCm = 0;
   for (const m of S.media) { totalRx += rxCount(m); totalCm += (S.commentCounts[m.id] || 0); }
   const people = new Set(S.media.map(m => m.user_id).filter(Boolean)).size, favs = favCount();
@@ -704,13 +683,6 @@ function renderSpotlight() {
    -------------------------------------------------------------------------- */
 function pageHeadHTML() {
   const nav = S.nav, me = S.user && S.user.id;
-  if (nav === "albums") {
-    return `<div class="ph-top"><div>
-      <span class="eyebrow">${ico("folder")} Colecciones</span>
-      <h1>Álbumes</h1>
-      <p class="sub">Organiza tus recuerdos por viajes, personas o momentos. Cada persona edita sus propios álbumes; todos pueden verlos y disfrutar de ellos.</p>
-    </div><div class="ph-actions"><button class="btn" data-action="new-album" type="button">${ico("folder-plus")}Nuevo álbum</button></div></div>`;
-  }
   if (nav === "fav") {
     const n = favCount();
     return `<span class="eyebrow">${ico("star")} Tu selección</span>
@@ -727,29 +699,10 @@ function pageHeadHTML() {
     </div>${n ? `<div class="ph-actions"><button class="btn ghost" data-action="select-mode" type="button">${ico("select")}Seleccionar</button><button class="btn danger ghost" data-action="empty-trash" type="button">${ico("trash")}Vaciar papelera</button></div>` : ""}</div>
     <div class="profile-stats"><span class="pill-stat">${ico("trash")} ${n} ${n === 1 ? "recuerdo" : "recuerdos"}</span><span class="pill-stat">${ico("clock")} Se borran automáticamente a los 7 días</span></div>`;
   }
-  if (nav === "album") {
-    const a = S.albums.find(x => x.id === S.albumId); if (!a) return "";
-    const mine = a.user_id === me, n = countAlbum(a.id);
-    return `<button class="back-link" data-nav="albums" type="button">${ico("prev")}Todos los álbumes</button>
-      <div class="ph-top"><div>
-        <span class="eyebrow">${ico("folder")} Álbum</span>
-        <h1>${esc(a.name)}</h1>
-        <p class="sub">${esc((a.description || "").trim() || (mine ? "Sin descripción. Edita el álbum para añadir una y recordar de qué trata." : "Sin descripción."))}</p>
-        <div class="profile-stats">
-          <span class="pill-stat">${ico("image")} ${n} ${n === 1 ? "recuerdo" : "recuerdos"}</span>
-          <span class="pill-stat">${ico("user")} Creado por ${esc(nameOfUser(a.user_id))}</span>
-          ${a.created_at ? `<span class="pill-stat">${ico("clock")} ${esc(fmtLong(a.created_at))}</span>` : ""}
-        </div>
-      </div>${mine ? `<div class="ph-actions">
-        <button class="btn" data-action="upload-here" type="button">${ico("upload")}Subir aquí</button>
-        <button class="btn ghost" data-action="edit-album" type="button">${ico("edit")}Editar</button>
-        <button class="btn danger ghost" data-action="delete-album" type="button">${ico("trash")}Borrar</button>
-      </div>` : ""}</div>`;
-  }
   if (nav === "profile") {
     const uid = S.profileId || me, mine = uid === me;
     const n = nameOfUser(uid), bio = (S.bios[uid] || "").trim();
-    const nm = countUserMedia(uid), na = countUserAlbums(uid), nRx = userRxCount(uid), nCm = userCmCount(uid);
+    const nm = countUserMedia(uid), nRx = userRxCount(uid), nCm = userCmCount(uid);
     return `${mine ? "" : `<button class="back-link" data-nav="inicio" type="button">${ico("prev")}Volver al inicio</button>`}
       <div class="profile-head">
         ${avatar(uid, n, "xl")}
@@ -759,7 +712,6 @@ function pageHeadHTML() {
           <p class="bio">${esc(bio || (mine ? "Aún no tienes biografía. Cuéntale a los demás algo sobre ti." : "Sin biografía todavía."))}</p>
           <div class="profile-stats">
             <span class="pill-stat">${ico("image")} ${nm} ${nm === 1 ? "recuerdo" : "recuerdos"}</span>
-            <span class="pill-stat">${ico("folder")} ${na} ${na === 1 ? "álbum" : "álbumes"}</span>
             <span class="pill-stat">${ico("heart")} ${nRx} ${nRx === 1 ? "reacción recibida" : "reacciones recibidas"}</span>
             <span class="pill-stat">${ico("comment")} ${nCm} ${nCm === 1 ? "comentario recibido" : "comentarios recibidos"}</span>
             ${mine ? `<span class="pill-stat">${ico("star")} ${favCount()} favoritas</span>` : ""}
@@ -772,36 +724,6 @@ function pageHeadHTML() {
 }
 
 /* --------------------------------------------------------------------------
-   Vista de álbumes
-   -------------------------------------------------------------------------- */
-function albumCoverHTML(a) {
-  const items = S.media.filter(m => m.album_id === a.id).map(m => m.turl || (m.kind === "image" ? m.url : "")).filter(Boolean).slice(0, 4);
-  if (!items.length) return `<span class="album-mosaic"><span class="am-ph" style="grid-column:1/-1;grid-row:1/-1">${ico("folder")}</span></span>`;
-  return `<span class="album-mosaic">${items.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join("")}</span>`;
-}
-function renderAlbumsView() {
-  const me = S.user && S.user.id;
-  const list = S.albums.slice().sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  const newCard = `<button class="album-new" data-action="new-album" type="button">${ico("folder-plus")}Crear álbum</button>`;
-  const cards = list.map(a => {
-    const mine = a.user_id === me, n = countAlbum(a.id), desc = (a.description || "").trim();
-    return `<article class="album-card">
-      <button class="album-cover" data-album-open="${esc(a.id)}" type="button" aria-label="Abrir álbum ${esc(a.name)}">
-        ${albumCoverHTML(a)}<span class="album-count">${n} ${n === 1 ? "recuerdo" : "recuerdos"}</span>
-      </button>
-      <div class="album-info">
-        <div class="txt"><h3>${esc(a.name)}</h3><p>${esc(desc || (mine ? "Álbum tuyo · sin descripción" : "Por " + nameOfUser(a.user_id)))}</p></div>
-        ${mine ? `<div class="album-tools">
-          <button class="ib sm" data-album-edit="${esc(a.id)}" type="button" title="Editar álbum" aria-label="Editar álbum">${ico("edit")}</button>
-          <button class="ib sm" data-album-del="${esc(a.id)}" type="button" title="Borrar álbum" aria-label="Borrar álbum">${ico("trash")}</button>
-        </div>` : ""}
-      </div></article>`;
-  }).join("");
-  const note = list.length ? "" : `<p class="sub" style="grid-column:1/-1;color:var(--soft);text-align:center;padding:.4rem 0 1rem">Aún no hay álbumes. Pulsa «Crear álbum» para organizar tus recuerdos por temas, viajes o personas.</p>`;
-  $("#albumsGrid").innerHTML = newCard + cards + note;
-}
-
-/* --------------------------------------------------------------------------
    Filtros, orden y lista de recuerdos
    -------------------------------------------------------------------------- */
 function buildList() {
@@ -809,15 +731,13 @@ function buildList() {
   const tokens = norm(S.search.trim()).split(/\s+/).filter(Boolean);
   let list = base.filter(m => {
     if (S.nav === "fav" && !S.favs.has(m.id)) return false;
-    if (S.nav === "album" && m.album_id !== S.albumId) return false;
     if (S.nav === "profile" && m.user_id !== S.profileId) return false;
     return true;
   });
   if (S.kind !== "all" && S.nav !== "trash") list = list.filter(m => m.kind === S.kind);
   if (tokens.length) {
     list = list.filter(m => {
-      const alb = m.album_id ? S.albums.find(a => a.id === m.album_id) : null;
-      const hay = norm([capOf(m), nameOf(m), alb ? alb.name : ""].join(" "));
+      const hay = norm([capOf(m), nameOf(m)].join(" "));
       return tokens.every(t => hay.includes(t));
     });
   }
@@ -852,7 +772,7 @@ function updateViewButtons() {
 function updateResultLine() {
   const line = $("#resultLine"); if (!line) return;
   const q = S.search.trim(), active = !!q || S.kind !== "all";
-  if (S.nav === "albums" || S.nav === "trash" || !active) { line.classList.add("hide"); line.innerHTML = ""; return; }
+  if (S.nav === "trash" || !active) { line.classList.add("hide"); line.innerHTML = ""; return; }
   const parts = [];
   if (q) parts.push(`para «${esc(q)}»`);
   if (S.kind !== "all") parts.push(S.kind === "image" ? "solo fotos" : "solo videos");
@@ -930,7 +850,7 @@ function appendNextPage() {
   return true;
 }
 function maybeMore() {
-  if (!S.user || S.nav === "albums" || S.drawn >= S.list.length) return;
+  if (!S.user || S.drawn >= S.list.length) return;
   const sentinel = $("#sentinel"); if (!sentinel) return;
   let guard = 0;
   while (S.drawn < S.list.length && guard++ < 12) {
@@ -947,10 +867,6 @@ function renderEmpty() {
     ic = "search"; title = "Sin resultados"; text = "No encontramos recuerdos con esos filtros. Prueba con otras palabras o quítalos."; act = "clear"; label = "Limpiar filtros"; actIcon = "x";
   } else if (S.nav === "fav") {
     ic = "star"; title = "Aún no tienes favoritas"; text = "Toca la estrella de cualquier recuerdo que te guste y aparecerá aquí. Solo tú ves esta lista."; act = "inicio"; label = "Explorar recuerdos"; actIcon = "layers";
-  } else if (S.nav === "album") {
-    const a = S.albums.find(x => x.id === S.albumId), mine = !!(a && a.user_id === S.user.id);
-    ic = "folder"; title = "Este álbum está vacío"; text = mine ? "Sube fotos o videos directamente a este álbum y empieza a llenarlo de recuerdos." : "Quien creó este álbum todavía no ha añadido recuerdos.";
-    if (mine) { act = "upload-here"; label = "Subir aquí"; actIcon = "upload"; } else { act = "inicio"; label = "Ver todos los recuerdos"; actIcon = "layers"; }
   } else if (S.nav === "trash") {
     ic = "trash"; title = "La papelera está vacía"; text = "Los recuerdos que borres se guardarán aquí durante 7 días por si te arrepientes."; act = "inicio"; label = "Volver al inicio"; actIcon = "layers";
   } else if (S.nav === "profile") {
@@ -973,11 +889,6 @@ function renderList(opts = {}) {
   const preserve = !!opts.preserve;
   const grid = $("#grid");
   syncFilterUI();
-  if (S.nav === "albums") {
-    S.list = []; grid.innerHTML = "";
-    show("#grid", false); show("#empty", false); show("#resultLine", false); showLoadingMore(false);
-    return;
-  }
   show("#grid", true);
   S.list = buildList();
   if (S.selectMode) {
@@ -1012,18 +923,8 @@ function renderAll(opts = {}) {
   else { show("#storiesSec", false); show("#spotlightSec", false); }
   const ph = $("#pageHead");
   if (nav !== "inicio") { ph.innerHTML = pageHeadHTML(); show(ph, true); } else { ph.innerHTML = ""; show(ph, false); }
-  show("#toolbar", nav === "inicio" || nav === "fav" || nav === "album" || nav === "profile");
-  const isAlbums = nav === "albums";
-  show("#albumsView", isAlbums);
-  if (isAlbums) {
-    if (S.selectMode) exitSelectMode();
-    S.list = []; S.shown = 0; S.drawn = 0;
-    $("#grid").innerHTML = "";
-    renderAlbumsView(); syncFilterUI();
-    show("#grid", false); show("#empty", false); show("#resultLine", false); showLoadingMore(false);
-  } else {
-    renderList(opts);
-  }
+  show("#toolbar", nav === "inicio" || nav === "fav" || nav === "profile");
+  renderList(opts);
   syncSelectBtn();
   renderSelBar();
 }
@@ -1033,7 +934,7 @@ function renderAll(opts = {}) {
    -------------------------------------------------------------------------- */
 function syncSelectBtn() {
   const b = $("#selectBtn"); if (!b) return;
-  const can = !!S.user && S.nav !== "albums";
+  const can = !!S.user;
   b.classList.toggle("hide", !can);
   b.classList.toggle("on", S.selectMode);
   b.setAttribute("aria-pressed", String(S.selectMode));
@@ -1062,7 +963,7 @@ function syncSelectUI() {
 }
 function enterSelectMode() {
   if (!S.user) return;
-  if (S.nav === "albums" || !S.list.length) { toast("No hay recuerdos para seleccionar aquí.", "info"); return; }
+  if (!S.list.length) { toast("No hay recuerdos para seleccionar aquí.", "info"); return; }
   if (S.lbOpen) closeLb();
   S.selectMode = true; S.selected.clear();
   syncSelectUI();
@@ -1103,7 +1004,6 @@ function renderSelBar() {
   let acts = "";
   acts += `<button class="btn ghost small" data-sel="all" type="button">${ico(all ? "x" : "select")}${all ? "Quitar todo" : "Seleccionar todo"}</button>`;
   if (!trash && n) acts += `<button class="btn ghost small" data-sel="fav" type="button">${ico("star")}${allFav ? "Quitar favoritas" : (anyFav ? "Completar favoritas" : "Añadir a favoritas")}</button>`;
-  if (!trash && mine.length) acts += `<button class="btn ghost small" data-sel="move" type="button">${ico("folder")}Mover a álbum</button>`;
   if (!trash && n) acts += `<button class="btn ghost small" data-sel="download" type="button">${ico("download")}Descargar</button>`;
   if (trash && n) {
     acts += `<button class="btn small" data-sel="restore" type="button">${ico("restore")}Restaurar</button>`;
@@ -1142,35 +1042,6 @@ async function bulkFav(items) {
   if (S.nav === "inicio") { renderHero(); renderSpotlight(); }
   if (S.nav === "profile" && S.profileId === S.user.id) { const ph = $("#pageHead"); if (ph) ph.innerHTML = pageHeadHTML(); }
   toast(fails ? `No se pudieron actualizar ${fails} ${fails === 1 ? "favorito" : "favoritos"}.` : (allFav ? `${targets.length} ${targets.length === 1 ? "quitado" : "quitados"} de favoritas` : `${targets.length} ${targets.length === 1 ? "añadido" : "añadidos"} a favoritas`), fails ? "err" : "ok", 2600);
-}
-async function bulkMove(items) {
-  const mine = items.filter(m => m && m.user_id === S.user.id && S.media.some(x => x.id === m.id));
-  if (!mine.length) { toast("Solo puedes mover tus propios recuerdos.", "info"); return; }
-  const albums = myAlbums();
-  const opts = [{ label: "Sin álbum", value: "", icon: "folder" }].concat(albums.map(a => ({ label: a.name, value: a.id, icon: "folder" })));
-  const choice = await showChoice({
-    title: `Mover ${mine.length === 1 ? "recuerdo" : mine.length + " recuerdos"} a un álbum`, icon: "folder",
-    message: albums.length ? "Elige el álbum de destino." : "Aún no tienes álbumes. Puedes crear uno desde la barra lateral.",
-    options: opts
-  });
-  if (choice === null) return;
-  let ok = 0, fails = 0;
-  for (const m of mine) {
-    const dest = choice || null;
-    if ((m.album_id || null) === dest) continue;
-    try {
-      const r = await db.from("media").update({ album_id: dest }).eq("id", m.id);
-      if (r && r.error) throw r.error;
-      m.album_id = dest; ok++;
-    } catch { fails++; }
-  }
-  if (ok) {
-    const destName = choice ? ((S.albums.find(a => a.id === choice) || {}).name || "el álbum") : "Sin álbum";
-    exitSelectMode();
-    renderAll({ preserve: true });
-    toast(`${ok} ${ok === 1 ? "recuerdo movido" : "recuerdos movidos"} a ${destName}`, "ok", 2800);
-  } else if (!fails) toast("Ya estaban en ese álbum.", "info");
-  if (fails) toast(`No se ${fails === 1 ? "pudo" : "pudieron"} mover ${fails} ${fails === 1 ? "recuerdo" : "recuerdos"}.`, "err");
 }
 async function bulkDownload(items) {
   if (!items.length) return;
@@ -1261,7 +1132,6 @@ async function runSelAction(act, btn) {
   const items = Array.from(S.selected).map(findMediaById).filter(Boolean);
   if (!items.length) { toast("Selecciona al menos un recuerdo.", "info"); return; }
   if (act === "fav") await bulkFav(items);
-  else if (act === "move") await bulkMove(items);
   else if (act === "download") await bulkDownload(items);
   else if (act === "trash") await bulkTrash(items);
   else if (act === "restore") await bulkRestore(items);
@@ -1273,7 +1143,6 @@ async function runSelAction(act, btn) {
    -------------------------------------------------------------------------- */
 function randomMediaList() {
   if (S.nav === "trash") return S.trash.slice();
-  if (S.nav === "albums") return S.media.slice();
   return S.list && S.list.length ? S.list.slice() : S.media.slice();
 }
 function openRandom() {
@@ -1302,6 +1171,46 @@ function openSpotlight(id) {
   let i = SPOT.findIndex(m => m.id === id);
   if (i >= 0) { openLbAt(SPOT.slice(), i); return; }
   openLbById(id, S.media.slice());
+}
+
+/* Sonido de videos: reproducir con audio y desbloquear al primer gesto si el navegador lo bloquea */
+function disarmSoundUnlock(v) {
+  if (!v || !v._soundUnlock) return;
+  const fn = v._soundUnlock;
+  v._soundUnlock = null;
+  window.removeEventListener("pointerdown", fn, true);
+  window.removeEventListener("keydown", fn, true);
+  window.removeEventListener("touchstart", fn, true);
+}
+function armSoundUnlock(v) {
+  if (!v || v._soundUnlock) return;
+  const fn = () => {
+    disarmSoundUnlock(v);
+    if (!v.isConnected) return;
+    try { v.muted = false; } catch {}
+    if (!v.paused) { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {} }
+  };
+  v._soundUnlock = fn;
+  window.addEventListener("pointerdown", fn, true);
+  window.addEventListener("keydown", fn, true);
+  window.addEventListener("touchstart", fn, true);
+}
+function playWithSound(v, startMuted) {
+  if (!v) return;
+  disarmSoundUnlock(v);
+  try { v.muted = !!startMuted; } catch {}
+  if (startMuted) { try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {} return; }
+  let pr;
+  try { pr = v.play(); } catch { armSoundUnlock(v); return; }
+  if (pr && pr.catch) pr.catch(() => {
+    if (!v.isConnected) return;
+    // Autoplay con sonido bloqueado: reproducir en silencio y activar el audio al primer gesto.
+    try { v.muted = true; } catch {}
+    let p2;
+    try { p2 = v.play(); } catch { armSoundUnlock(v); return; }
+    if (p2 && p2.then) p2.then(() => { if (v.isConnected) armSoundUnlock(v); }).catch(() => { if (v.isConnected) armSoundUnlock(v); });
+    else armSoundUnlock(v);
+  });
 }
 
 /* Historias */
@@ -1351,7 +1260,7 @@ function closeStories(silent) {
   const was = ST.open;
   ST.open = false; ST.token++; ST.paused = false;
   cancelAnimationFrame(ST.raf); ST.raf = 0; ST.lastTs = 0;
-  if (ST.video) { try { ST.video.pause(); } catch {} ST.video = null; }
+  if (ST.video) { disarmSoundUnlock(ST.video); try { ST.video.pause(); } catch {} ST.video = null; }
   const root = $("#stories");
   if (root) { root.classList.remove("on"); root.setAttribute("aria-hidden", "true"); }
   const md = $("#stMedia"); if (md) md.innerHTML = "";
@@ -1388,7 +1297,8 @@ function stShow() {
   if (!ST.open) return;
   const m = stCurrent(); if (!m) { closeStories(); return; }
   ST.token++; const tok = ST.token;
-  cancelAnimationFrame(ST.raf); ST.raf = 0; ST.lastTs = 0; ST.elapsed = 0; ST.paused = false; ST.video = null;
+  cancelAnimationFrame(ST.raf); ST.raf = 0; ST.lastTs = 0; ST.elapsed = 0; ST.paused = false;
+  if (ST.video) { disarmSoundUnlock(ST.video); try { ST.video.pause(); } catch {} ST.video = null; }
   markStorySeen(m.id);
   const name = nameOf(m);
   const av = $("#stAv"); if (av) av.innerHTML = avatar(m.user_id, name);
@@ -1412,7 +1322,7 @@ function stShow() {
           toast("No se pudo reproducir este video.", "info", 2400);
           setTimeout(() => { if (ST.open && ST.token === tok) stNext(); }, 1400);
         });
-        try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {}
+        playWithSound(v, ST.muted);
       }
     } else {
       mediaBox.innerHTML = `<img src="${esc(m.url)}" alt="${esc(capL(m))}" draggable="false">`;
@@ -1456,16 +1366,18 @@ function stTogglePause() {
     if (ST.video) { try { ST.video.pause(); } catch {} }
   } else {
     ST.lastTs = 0;
-    if (ST.video) { try { const pr = ST.video.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {} }
+    if (ST.video) playWithSound(ST.video, ST.muted);
     if (!ST.raf) ST.raf = requestAnimationFrame(stTick);
   }
   paintStPause();
 }
 function stToggleMute() {
-  ST.muted = !ST.muted; lsSet("stMute", ST.muted ? "1" : "0");
-  if (ST.video) {
-    ST.video.muted = ST.muted;
-    if (!ST.paused) { try { const pr = ST.video.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {} }
+  ST.muted = !ST.muted; lsSet("stSound", ST.muted ? "0" : "1");
+  const v = ST.video;
+  if (v) {
+    disarmSoundUnlock(v);
+    v.muted = ST.muted;
+    if (!ST.paused) playWithSound(v, ST.muted);
   }
   paintStMute();
   toast(ST.muted ? "Historias silenciadas" : "Sonido activado", "info", 1800);
@@ -1553,7 +1465,6 @@ function openShortcutsModal() {
     ["Esc", "Cerrar visor, historias, menú o selección"],
     ["←  →", "Visor e historias: anterior y siguiente"],
     ["Espacio", "Visor: pase de diapositivas · Historias: pausar"],
-    ["+  −  0", "Visor: acercar, alejar y restablecer zoom"],
     ["F", "Visor: pantalla completa"],
     ["M", "Historias: activar o silenciar sonido"]
   ];
@@ -1671,154 +1582,6 @@ function setHashMedia(id) {
 function clearHashMedia() {
   if (location.hash.startsWith("#media=")) { try { history.replaceState(null, "", location.pathname + location.search); } catch { location.hash = ""; } }
 }
-const Z_MIN = 1, Z_MAX = 5;
-function zoomMediaImg() { const box = $("#lbMedia"); return box ? box.querySelector("img") : null; }
-function zoomClampXY() {
-  const box = $("#lbMedia"), img = zoomMediaImg(); if (!box || !img) { Z.x = 0; Z.y = 0; return; }
-  const bw = box.clientWidth || 1, bh = box.clientHeight || 1;
-  const iw = img.clientWidth || 1, ih = img.clientHeight || 1;
-  const mx = Math.max(0, (iw * Z.s - bw) / 2), my = Math.max(0, (ih * Z.s - bh) / 2);
-  Z.x = Math.max(-mx, Math.min(mx, Z.x));
-  Z.y = Math.max(-my, Math.min(my, Z.y));
-}
-function zoomApply() {
-  const box = $("#lbMedia"), img = zoomMediaImg(); if (!box || !img) return;
-  if (Z.s <= 1.001) { Z.s = 1; Z.x = 0; Z.y = 0; }
-  Z.s = Math.max(Z_MIN, Math.min(Z_MAX, Z.s));
-  zoomClampXY();
-  const zoomed = Z.s > 1.001;
-  box.classList.toggle("zoomed", zoomed);
-  img.style.transform = zoomed ? `translate(${Z.x.toFixed(2)}px, ${Z.y.toFixed(2)}px) scale(${Z.s.toFixed(4)})` : "";
-  const hint = $("#lbZoomHint");
-  if (hint) {
-    if (zoomed) {
-      hint.innerHTML = `${ico("zoom")}<span>${Math.round(Z.s * 100)}% · Arrastra para mover · doble clic para restablecer</span>`;
-      hint.classList.add("on");
-    } else { hint.classList.remove("on"); hint.innerHTML = ""; }
-  }
-  const zb = $("#lbZoom");
-  if (zb) {
-    zb.classList.toggle("on", zoomed);
-    zb.title = zoomed ? "Restablecer zoom (0)" : "Acercar ( + )";
-    zb.setAttribute("aria-label", zb.title);
-  }
-}
-function resetZoom() {
-  Z.s = 1; Z.x = 0; Z.y = 0; Z.drag = null; Z.pinch = null; Z.pointers.clear();
-  clearTimeout(Z.clickTimer); Z.clickTimer = 0;
-  const box = $("#lbMedia");
-  if (box) {
-    box.classList.remove("zoomed", "dragging"); box.style.touchAction = "";
-    const img = box.querySelector("img"); if (img) img.style.transform = "";
-  }
-  const hint = $("#lbZoomHint"); if (hint) { hint.classList.remove("on"); hint.innerHTML = ""; }
-  const zb = $("#lbZoom");
-  if (zb) { zb.classList.remove("on"); zb.title = "Acercar ( + )"; zb.setAttribute("aria-label", zb.title); }
-}
-function zoomAround(newS, cx, cy) {
-  const box = $("#lbMedia"), img = zoomMediaImg(); if (!box || !img) return;
-  const ns = Math.max(Z_MIN, Math.min(Z_MAX, newS));
-  const r = box.getBoundingClientRect();
-  if (!r.width || !r.height) { Z.s = ns; zoomApply(); return; }
-  const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-  const os = Z.s || 1;
-  Z.x = dx - ns * ((dx - Z.x) / os);
-  Z.y = dy - ns * ((dy - Z.y) / os);
-  Z.s = ns;
-  zoomApply();
-}
-function zoomStep(dir) {
-  const box = $("#lbMedia"), img = zoomMediaImg(); if (!box || !img) return;
-  const r = box.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  if (dir > 0) {
-    if (Z.s >= Z_MAX - .01) return;
-    zoomAround(Z.s <= 1.01 ? 2 : Math.min(Z_MAX, Z.s + .75), cx, cy);
-  } else {
-    if (Z.s <= 1.01) { resetZoom(); return; }
-    const ns = Z.s - .75;
-    if (ns <= 1.08) resetZoom(); else zoomAround(ns, cx, cy);
-  }
-}
-function toggleZoom(e) {
-  const box = $("#lbMedia"), img = zoomMediaImg(); if (!box || !img) return;
-  if (Z.s > 1.01) { resetZoom(); return; }
-  let cx, cy;
-  if (e && typeof e.clientX === "number" && (e.clientX || e.clientY)) { cx = e.clientX; cy = e.clientY; }
-  else { const r = box.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
-  zoomAround(2.15, cx, cy);
-}
-function zoomPointerDown(e) {
-  const box = $("#lbMedia"); if (!box || !S.lbOpen) return;
-  const img = e.target && e.target.tagName === "IMG" ? e.target : null; if (!img) return;
-  if (e.button != null && e.button > 0) return;
-  Z.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  try { img.setPointerCapture(e.pointerId); } catch {}
-  if (Z.pointers.size === 2) {
-    const pts = Array.from(Z.pointers.values());
-    Z.drag = null; box.classList.remove("dragging");
-    Z.pinch = { s: Z.s, x: Z.x, y: Z.y, d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2 };
-    Z.pointers.forEach((_, id) => { try { img.setPointerCapture(id); } catch {} });
-    box.style.touchAction = "none";
-    return;
-  }
-  if (Z.pointers.size === 1 && Z.s > 1.01) {
-    Z.drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: Z.x, oy: Z.y, moved: false };
-    box.style.touchAction = "none";
-  }
-}
-function zoomPointerMove(e) {
-  if (!S.lbOpen) return;
-  const box = $("#lbMedia"); if (!box) return;
-  if (Z.pointers.has(e.pointerId)) Z.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (Z.pinch && Z.pointers.size >= 2) {
-    const pts = Array.from(Z.pointers.values());
-    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
-    const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
-    const ns = Math.max(Z_MIN, Math.min(Z_MAX, Z.pinch.s * (d / Z.pinch.d)));
-    const r = box.getBoundingClientRect();
-    const c0x = Z.pinch.mx - (r.left + r.width / 2), c0y = Z.pinch.my - (r.top + r.height / 2);
-    const c1x = mx - (r.left + r.width / 2), c1y = my - (r.top + r.height / 2);
-    const ux = (c0x - Z.pinch.x) / Z.pinch.s, uy = (c0y - Z.pinch.y) / Z.pinch.s;
-    Z.s = ns; Z.x = c1x - ns * ux; Z.y = c1y - ns * uy;
-    Z.draggedAt = Date.now();
-    zoomApply();
-    e.preventDefault();
-    return;
-  }
-  if (Z.drag && Z.drag.id === e.pointerId) {
-    const dx = e.clientX - Z.drag.sx, dy = e.clientY - Z.drag.sy;
-    if (!Z.drag.moved && Math.hypot(dx, dy) > 4) { Z.drag.moved = true; box.classList.add("dragging"); }
-    if (Z.drag.moved) {
-      Z.x = Z.drag.ox + dx; Z.y = Z.drag.oy + dy;
-      zoomApply();
-      Z.draggedAt = Date.now();
-      e.preventDefault();
-    }
-  }
-}
-function zoomPointerUp(e) {
-  const box = $("#lbMedia");
-  if (Z.pointers.has(e.pointerId)) Z.pointers.delete(e.pointerId);
-  if (Z.drag && Z.drag.id === e.pointerId) {
-    if (Z.drag.moved) Z.draggedAt = Date.now();
-    Z.drag = null;
-    if (box) box.classList.remove("dragging");
-  }
-  if (Z.pointers.size < 2) Z.pinch = null;
-  if (Z.pointers.size === 0) { if (box) box.style.touchAction = ""; }
-  else if (Z.pointers.size === 1 && Z.s > 1.01) {
-    const id = Array.from(Z.pointers.keys())[0], p = Z.pointers.get(id);
-    Z.drag = { id, sx: p.x, sy: p.y, ox: Z.x, oy: Z.y, moved: false };
-  }
-}
-function zoomWheel(e) {
-  const img = zoomMediaImg(); if (!img) return;
-  e.preventDefault();
-  const factor = Math.exp(-(e.deltaY || 0) * (e.deltaMode === 1 ? 0.045 : 0.0015));
-  const ns = Math.max(Z_MIN, Math.min(Z_MAX, Z.s * factor));
-  if (ns <= 1.02) { if (Z.s !== 1) resetZoom(); return; }
-  zoomAround(ns, e.clientX, e.clientY);
-}
 function paintFullBtn() {
   const b = $("#lbFull"); if (!b) return;
   const on = typeof document !== "undefined" && !!document.fullscreenElement;
@@ -1892,12 +1655,10 @@ function toggleSlideshow() {
 }
 function renderLbCaption(m) {
   const c = capOf(m), mine = !!(S.user && m.user_id === S.user.id);
-  const alb = m.album_id ? S.albums.find(a => a.id === m.album_id) : null;
   let h = "";
   if (c) h += `<div>${esc(c)}</div>`;
   else if (!mine) h += `<div style="color:rgba(255,255,255,.45)">Sin descripción.</div>`;
   if (mine) h += `<button class="cap-edit" data-action="edit-caption" type="button">${c ? "Editar descripción" : "Añadir descripción"}</button>`;
-  if (alb) h += `<div><button class="cap-album" data-action="open-album" data-album="${esc(alb.id)}" type="button">${ico("folder")}${esc(alb.name)}</button></div>`;
   $("#lbCap").innerHTML = h;
 }
 function renderLbActions(m) {
@@ -1940,12 +1701,13 @@ function showLb() {
   $("#lbCount").textContent = `${idx + 1} / ${S.lbList.length}`;
   $("#lbPrev").disabled = idx <= 0;
   $("#lbNext").disabled = idx < 0 || idx >= S.lbList.length - 1;
-  resetZoom();
-  $("#lbMedia").innerHTML = m.kind === "video"
-    ? `<video src="${esc(m.url)}"${m.turl ? ` poster="${esc(m.turl)}"` : ""} controls autoplay muted playsinline preload="auto"></video>`
+  const mediaBox = $("#lbMedia");
+  const oldVid = mediaBox && mediaBox.querySelector("video");
+  if (oldVid) { disarmSoundUnlock(oldVid); try { oldVid.pause(); } catch {} }
+  mediaBox.innerHTML = m.kind === "video"
+    ? `<video src="${esc(m.url)}"${m.turl ? ` poster="${esc(m.turl)}"` : ""} controls autoplay playsinline preload="auto"></video>`
     : `<img src="${esc(m.url)}" alt="${esc(capL(m))}" draggable="false"${m.turl ? ` style="background:center/contain no-repeat url('${esc(m.turl)}')"` : ""}>`;
-  resetZoom();
-  $("#lbZoom").disabled = m.kind === "video";
+  if (m.kind === "video") { const v = mediaBox.querySelector("video"); playWithSound(v, false); }
   paintFullBtn();
   [idx + 1, idx - 1].forEach(j => { const n = S.lbList[j]; if (n && n.kind === "image") { const im = new Image(); im.src = n.url; } });
   renderLbPanel();
@@ -1961,9 +1723,8 @@ function closeLb() {
   const lb = $("#lb"), wasOpen = S.lbOpen;
   S.lbOpen = false; S.lbId = null; S.lbList = []; S.comments = []; S.commentsFor = null; S.cmToken = (S.cmToken || 0) + 1;
   if (lb) { lb.classList.remove("on"); lb.setAttribute("aria-hidden", "true"); lb.style.removeProperty("--lb-bg"); }
-  const md = $("#lbMedia"); if (md) { const v = md.querySelector("video"); if (v) { try { v.pause(); } catch {} } md.innerHTML = ""; }
+  const md = $("#lbMedia"); if (md) { const v = md.querySelector("video"); if (v) { disarmSoundUnlock(v); try { v.pause(); } catch {} } md.innerHTML = ""; }
   const cl = $("#lbCmList"); if (cl) cl.innerHTML = "";
-  resetZoom();
   if (document.fullscreenElement && lb && document.fullscreenElement === lb) { try { document.exitFullscreen().catch(() => {}); } catch {} }
   paintFullBtn();
   document.body.style.overflow = ST.open ? "hidden" : "";
@@ -2173,28 +1934,13 @@ async function emptyTrash() {
 /* --------------------------------------------------------------------------
    Subida de recuerdos (cola con estados, reintentos y arrastrar-y-soltar)
    -------------------------------------------------------------------------- */
-const U = { queue: [], pumping: false, albumId: null };
+const U = { queue: [], pumping: false };
 let upSeq = 0;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function myAlbums() { return S.albums.filter(a => a.user_id === S.user.id); }
-function currentOwnAlbum() {
-  return S.nav === "album" && S.albumId && S.albums.some(a => a.id === S.albumId && a.user_id === S.user.id) ? S.albumId : null;
-}
-function openFilePicker(albumId) {
+function openFilePicker() {
   if (!S.user) return;
-  if (albumId !== undefined) U.albumId = albumId || null;
-  else { const own = currentOwnAlbum(); if (own) U.albumId = own; }
-  if (U.albumId && !myAlbums().some(a => a.id === U.albumId)) U.albumId = null;
   const f = $("#file"); if (f) { f.value = ""; f.click(); }
-}
-function renderUpAlbumSelect() {
-  const sel = $("#upAlbum"); if (!sel) return;
-  const mine = myAlbums();
-  if (U.albumId && !mine.some(a => a.id === U.albumId)) U.albumId = null;
-  sel.innerHTML = `<option value="">Sin álbum</option>` + mine.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("");
-  sel.value = U.albumId || "";
-  sel.title = mine.length ? "Álbum de destino" : "Crea un álbum para organizar tus recuerdos";
 }
 function clearUploadQueue() {
   U.queue.forEach(it => { if (it.previewUrl) { try { URL.revokeObjectURL(it.previewUrl); } catch {} it.previewUrl = null; } });
@@ -2238,11 +1984,7 @@ function handleFiles(fileList) {
   const valid = files.filter(f => f && ((f.type && (f.type.startsWith("image/") || f.type.startsWith("video/"))) || /\.(jpe?g|png|gif|webp|avif|heic|heif|bmp|svg|mp4|m4v|mov|webm|3gp|mkv)$/i.test(f.name || "")));
   if (!valid.length) { toast("Elige fotos o vídeos (imágenes o vídeos).", "err"); return; }
   if (!U.pumping && U.queue.length && U.queue.every(it => it.status === "done" || it.status === "err")) clearUploadQueue();
-  const own = currentOwnAlbum();
-  if (own) U.albumId = own;
-  if (U.albumId && !myAlbums().some(a => a.id === U.albumId)) U.albumId = null;
   const up = $("#uploader"); if (up) up.classList.remove("hide");
-  renderUpAlbumSelect();
   const msg = $("#upMsg"); if (msg) msg.textContent = "";
   const added = valid.length;
   valid.forEach(f => {
@@ -2290,11 +2032,10 @@ async function runUploadItem(it) {
       try { await db.storage.from(BUCKET).upload(thumbObject, tb.blob, { contentType: "image/jpeg", cacheControl: "31536000" }); } catch {}
     }
     it.msg = "Guardando en la galería…"; updateUpItem(it);
-    const album = U.albumId && myAlbums().some(a => a.id === U.albumId) ? U.albumId : null;
-    const full = { album_id: album, path: objectPath, kind, caption: "", author_name: myName(), width: (tb && tb.width) || null, height: (tb && tb.height) || null, size_bytes: f.size || f0.size || null };
+    const full = { path: objectPath, kind, caption: "", author_name: myName(), width: (tb && tb.width) || null, height: (tb && tb.height) || null, size_bytes: f.size || f0.size || null };
     let ins = await db.from("media").insert(full);
     if (ins.error && /width|height|size_bytes|column|schema/i.test(String(ins.error.message || "") + String(ins.error.details || ""))) {
-      ins = await db.from("media").insert({ album_id: album, path: objectPath, kind, caption: "", author_name: myName() });
+      ins = await db.from("media").insert({ path: objectPath, kind, caption: "", author_name: myName() });
     }
     if (ins.error) throw ins.error;
     if (thumbObject) delete urlc[thumbObject];
@@ -2637,81 +2378,6 @@ function openEditProfile() {
 }
 
 /* --------------------------------------------------------------------------
-   Álbumes (crear, editar, borrar y abrir)
-   -------------------------------------------------------------------------- */
-function openAlbumModal(album) {
-  if (!S.user) return;
-  modalResolve = null;
-  const editing = !!album;
-  setModal(`<div class="modal-card">
-    <div class="modal-ic">${ico(editing ? "edit" : "folder-plus")}</div>
-    <h2>${editing ? "Editar álbum" : "Nuevo álbum"}</h2>
-    <p class="m-sub">${editing ? "Cambia el nombre o la descripción del álbum." : "Ponle un nombre bonito: viajes, cumpleaños, verano…"}</p>
-    <div class="m-field"><label for="alName">Nombre</label><input id="alName" type="text" maxlength="80" placeholder="Ej.: Viaje a la playa" value="${esc(editing ? album.name : "")}" autocomplete="off"></div>
-    <div class="m-field"><label for="alDesc">Descripción (opcional)</label><textarea id="alDesc" maxlength="200" placeholder="¿De qué trata este álbum?">${esc(editing ? (album.description || "") : "")}</textarea><div class="hint" id="alHint"></div></div>
-    <div class="msg" id="alMsg"></div>
-    <div class="modal-actions"><button class="btn ghost" type="button" id="alCancel">Cancelar</button><button class="btn" type="button" id="alSave">${ico("check")}${editing ? "Guardar cambios" : "Crear álbum"}</button></div>
-  </div>`);
-  const hint = $("#alHint"), desc = $("#alDesc"), nameEl = $("#alName");
-  const upd = () => { hint.textContent = `${desc.value.length}/200`; };
-  desc.addEventListener("input", upd); upd();
-  setTimeout(() => { try { nameEl.focus(); } catch {} }, 40);
-  $("#alCancel").onclick = () => closeModal(null);
-  $("#alSave").onclick = async () => {
-    const msg = $("#alMsg"); msg.className = "msg"; msg.textContent = "";
-    const name = nameEl.value.trim(), description = desc.value.trim();
-    if (!name) { msg.textContent = "Escribe un nombre para el álbum."; nameEl.focus(); return; }
-    if (name.length > 80) { msg.textContent = "El nombre es demasiado largo (máximo 80)."; return; }
-    const btn = $("#alSave"); btn.disabled = true;
-    let error = null, data = null;
-    try {
-      if (editing) {
-        let r = await db.from("albums").update({ name, description: description || null }).eq("id", album.id).select("*").maybeSingle();
-        if (r.error && /description/i.test(String(r.error.message || ""))) r = await db.from("albums").update({ name }).eq("id", album.id).select("*").maybeSingle();
-        error = r.error; data = r.data;
-        if (!error) {
-          const i = S.albums.findIndex(a => a.id === album.id);
-          if (i >= 0) S.albums[i] = Object.assign({}, S.albums[i], data || {}, { name, description: description || null });
-        }
-      } else {
-        let r = await db.from("albums").insert({ name, description: description || null }).select("*").maybeSingle();
-        if (r.error && /description/i.test(String(r.error.message || ""))) r = await db.from("albums").insert({ name }).select("*").maybeSingle();
-        error = r.error; data = r.data;
-        if (!error) {
-          if (data && data.id) S.albums.push(data);
-          else { const rf = await db.from("albums").select("*").order("created_at", { ascending: true }); if (!rf.error && rf.data) S.albums = rf.data; }
-        }
-      }
-    } catch (e) { error = e; }
-    btn.disabled = false;
-    if (error) { msg.textContent = errEs(error); return; }
-    closeModal(true);
-    renderAll({ preserve: true });
-    toast(editing ? "Álbum actualizado" : "Álbum creado", "ok");
-  };
-}
-async function deleteAlbum(album) {
-  if (!album || !S.user || album.user_id !== S.user.id) return;
-  const ok = await showConfirm({ title: `¿Borrar el álbum «${album.name}»?`, message: "Los recuerdos no se borran: pasarán a «Inicio» sin álbum. Esta acción no se puede deshacer.", confirmText: "Borrar álbum", danger: true, icon: "trash" });
-  if (!ok) return;
-  let error;
-  try { const r = await db.from("albums").delete().eq("id", album.id); error = r.error; } catch (e) { error = e; }
-  if (error) { toast(errEs(error), "err"); return; }
-  S.albums = S.albums.filter(a => a.id !== album.id);
-  S.media.forEach(m => { if (m.album_id === album.id) m.album_id = null; });
-  S.trash.forEach(m => { if (m.album_id === album.id) m.album_id = null; });
-  if (S.nav === "album" && S.albumId === album.id) { S.nav = "albums"; S.albumId = null; }
-  renderAll({ preserve: true });
-  toast("Álbum borrado. Sus recuerdos siguen en Inicio.", "ok");
-}
-function openAlbum(id) {
-  const a = S.albums.find(x => x.id === id);
-  if (!a) { toast("Ese álbum ya no existe.", "info"); loadData(false); return; }
-  closeDrawer();
-  go("album", { albumId: id });
-}
-
-/* --------------------------------------------------------------------------
    Acceso (entrar, crear cuenta, recuperar contraseña)
    -------------------------------------------------------------------------- */
 function setAuthMsg(text, kind = "") {
@@ -2793,7 +2459,7 @@ function openDrawer() {
   document.body.style.overflow = "hidden";
 }
 function resetUiForUser() {
-  S.nav = "inicio"; S.albumId = null; S.profileId = null;
+  S.nav = "inicio"; S.profileId = null;
   S.search = ""; S.kind = "all"; S.sort = "recent";
   S.lbId = null; S.lbList = []; S.comments = []; S.commentsFor = null; S.favDirty = false;
   S.dragDepth = 0; S.missingCleanIds = [];
@@ -2801,7 +2467,6 @@ function resetUiForUser() {
   if (S.selectMode) exitSelectMode();
   closeStories(true);
   clearUploadQueue();
-  U.albumId = null;
   const up = $("#uploader"); if (up) up.classList.add("hide");
   const dr = $("#drop"); if (dr) dr.classList.add("hide");
   const f = $("#file"); if (f) f.value = "";
@@ -2882,19 +2547,15 @@ async function logout() {
 }
 function go(nav, opts = {}) {
   if (!S.user) return;
-  if (!["inicio", "fav", "albums", "album", "profile", "trash"].includes(nav)) nav = "inicio";
-  let albumId = null, profileId = null;
-  if (nav === "album") {
-    albumId = opts.albumId || S.albumId;
-    if (!albumId || !S.albums.some(a => a.id === albumId)) { toast("Ese álbum ya no existe.", "info"); nav = "albums"; albumId = null; }
-  }
+  if (!["inicio", "fav", "profile", "trash"].includes(nav)) nav = "inicio";
+  let profileId = null;
   if (nav === "profile") profileId = opts.profileId || S.profileId || (S.user && S.user.id);
   closeDrawer();
   if (ST.open) closeStories(true);
   if (S.selectMode) exitSelectMode();
   if (S.lbOpen) closeLb();
-  const changed = S.nav !== nav || S.albumId !== albumId || S.profileId !== profileId;
-  S.nav = nav; S.albumId = albumId; S.profileId = profileId;
+  const changed = S.nav !== nav || S.profileId !== profileId;
+  S.nav = nav; S.profileId = profileId;
   if (changed) S.search = "";
   if (nav === "trash") S.kind = "all";
   renderAll({ preserve: false });
@@ -2944,17 +2605,17 @@ function handleHash() {
   if (inTrash) {
     if (S.nav !== "trash" || S.search.trim() || S.kind !== "all") {
       if (S.lbOpen) closeLb();
-      S.nav = "trash"; S.albumId = null; S.profileId = null; S.search = ""; S.kind = "all";
+      S.nav = "trash"; S.profileId = null; S.search = ""; S.kind = "all";
       renderAll({ preserve: false });
     }
     const tlist = S.trash.slice().sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     openLbById(id, tlist);
     return;
   }
-  const listView = S.nav === "inicio" || S.nav === "fav" || S.nav === "album" || S.nav === "profile";
+  const listView = S.nav === "inicio" || S.nav === "fav" || S.nav === "profile";
   if (!listView || !buildList().some(x => x.id === id)) {
     if (S.lbOpen) closeLb();
-    S.nav = "inicio"; S.albumId = null; S.profileId = null; S.search = ""; S.kind = "all";
+    S.nav = "inicio"; S.profileId = null; S.search = ""; S.kind = "all";
     renderAll({ preserve: false });
   }
   const list = buildList();
@@ -2994,7 +2655,6 @@ function startRT() {
       .on("postgres_changes", Object.assign({ event: "*", table: "media" }, cfg), rtBump)
       .on("postgres_changes", Object.assign({ event: "*", table: "reactions" }, cfg), rtBump)
       .on("postgres_changes", Object.assign({ event: "*", table: "favorites" }, cfg), rtBump)
-      .on("postgres_changes", Object.assign({ event: "*", table: "albums" }, cfg), rtBump)
       .on("postgres_changes", Object.assign({ event: "*", table: "profiles" }, cfg), rtBump)
       .on("postgres_changes", Object.assign({ event: "*", table: "comments" }, cfg), rtComments)
       .subscribe();
@@ -3034,17 +2694,12 @@ function bindStatic() {
       const act = actEl.dataset.action;
       switch (act) {
         case "upload": openFilePicker(); break;
-        case "upload-here": openFilePicker(actEl.dataset.album || currentOwnAlbum() || null); break;
-        case "new-album": closeDrawer(); openAlbumModal(null); break;
         case "themes": closeDrawer(); openThemesModal(); break;
         case "profile": if (S.user) { closeDrawer(); openProfile(S.user.id); } break;
         case "edit-profile": closeDrawer(); openEditProfile(); break;
         case "logout": closeDrawer(); logout(); break;
-        case "edit-album": { const a = S.albums.find(x => x.id === S.albumId); if (a) { closeDrawer(); openAlbumModal(a); } break; }
-        case "delete-album": { const a = S.albums.find(x => x.id === S.albumId); if (a) deleteAlbum(a); break; }
         case "empty-trash": emptyTrash(); break;
         case "edit-caption": editCaption(currentLb()); break;
-        case "open-album": { const id = actEl.dataset.album; closeLb(); openAlbum(id); break; }
         case "clear-filters": resetFilters(); break;
         case "clean-missing": cleanMissing(); break;
         case "notice-close": hideNotice(); break;
@@ -3056,14 +2711,6 @@ function bindStatic() {
     }
     const navEl = t.closest("[data-nav]");
     if (navEl) { e.preventDefault(); go(navEl.dataset.nav); return; }
-    const aq = t.closest("[data-album-quick]");
-    if (aq) { openAlbum(aq.dataset.albumQuick); return; }
-    const ao = t.closest("[data-album-open]");
-    if (ao) { openAlbum(ao.dataset.albumOpen); return; }
-    const ae = t.closest("[data-album-edit]");
-    if (ae) { const a = S.albums.find(x => x.id === ae.dataset.albumEdit); if (a) openAlbumModal(a); return; }
-    const ad = t.closest("[data-album-del]");
-    if (ad) { const a = S.albums.find(x => x.id === ad.dataset.albumDel); if (a) deleteAlbum(a); return; }
     const hm = t.closest("[data-hm]");
     if (hm) {
       const id = hm.dataset.hm;
@@ -3169,7 +2816,7 @@ function bindStatic() {
       S.search = si.value;
       if (sc) sc.classList.toggle("hide", !si.value);
       clearTimeout(S.searchTimer);
-      S.searchTimer = setTimeout(() => { if (S.user && S.nav !== "albums") renderList({ preserve: false }); }, 160);
+      S.searchTimer = setTimeout(() => { if (S.user) renderList({ preserve: false }); }, 160);
     });
     si.addEventListener("keydown", e => {
       if (e.key === "Escape" && si.value) { e.stopPropagation(); si.value = ""; S.search = ""; if (sc) sc.classList.add("hide"); renderList({ preserve: false }); }
@@ -3215,7 +2862,6 @@ function bindStatic() {
   if (emptyAction) emptyAction.addEventListener("click", () => {
     const act = emptyAction.dataset.act;
     if (act === "upload") openFilePicker();
-    else if (act === "upload-here") openFilePicker(S.albumId || currentOwnAlbum() || null);
     else if (act === "clear") resetFilters();
     else if (act === "inicio") go("inicio");
   });
@@ -3305,39 +2951,7 @@ function bindStatic() {
   if (lbPrev) lbPrev.onclick = () => { const i = lbIndex(); if (i > 0) openLb(i - 1); };
   if (lbNext) lbNext.onclick = () => { const i = lbIndex(); if (i >= 0 && i < S.lbList.length - 1) openLb(i + 1); };
   const lbMedia = $("#lbMedia");
-  if (lbMedia) {
-    lbMedia.addEventListener("click", e => {
-      if (!S.lbOpen) return;
-      const m = currentLb(); if (!m || m.kind !== "image") return;
-      if (!e.target || e.target.tagName !== "IMG") return;
-      if (e.detail > 1) return;
-      if (Z.draggedAt && Date.now() - Z.draggedAt < 450) return;
-      const cx = e.clientX, cy = e.clientY;
-      clearTimeout(Z.clickTimer);
-      Z.clickTimer = setTimeout(() => {
-        Z.clickTimer = 0;
-        if (!S.lbOpen) return;
-        toggleZoom({ clientX: cx, clientY: cy });
-      }, 210);
-    });
-    lbMedia.addEventListener("dblclick", e => {
-      if (!S.lbOpen) return;
-      const m = currentLb(); if (!m || m.kind !== "image") return;
-      if (!e.target || e.target.tagName !== "IMG") return;
-      e.preventDefault();
-      clearTimeout(Z.clickTimer); Z.clickTimer = 0;
-      if (Z.s > 1.01) resetZoom();
-      else toggleZoom(e);
-    });
-    lbMedia.addEventListener("wheel", e => { if (S.lbOpen) zoomWheel(e); }, { passive: false });
-    lbMedia.addEventListener("pointerdown", zoomPointerDown);
-  }
-  window.addEventListener("pointermove", e => { if (S.lbOpen && Z.pointers.size) zoomPointerMove(e); });
-  window.addEventListener("pointerup", e => { if (Z.pointers.size) zoomPointerUp(e); });
-  window.addEventListener("pointercancel", e => { if (Z.pointers.size) zoomPointerUp(e); });
   document.addEventListener("fullscreenchange", paintFullBtn);
-  const lbZoom = $("#lbZoom");
-  if (lbZoom) lbZoom.onclick = () => { const m = currentLb(); if (m && m.kind === "image") toggleZoom(); };
   const lbSlide = $("#lbSlideshow"); if (lbSlide) lbSlide.onclick = toggleSlideshow;
   const lbRandom = $("#lbRandom"); if (lbRandom) lbRandom.onclick = randomLb;
   const lbFull = $("#lbFull"); if (lbFull) lbFull.onclick = toggleFullscreen;
@@ -3376,7 +2990,7 @@ function bindStatic() {
       if (!S.lbOpen || !e.touches || e.touches.length !== 1) { S.touchX = 0; return; }
       const t = e.target;
       if (!t || !t.closest) { S.touchX = 0; return; }
-      if (t.closest("#lbPanel") || t.closest(".lb-top") || t.closest("button") || (lbMedia && lbMedia.classList.contains("zoomed"))) { S.touchX = 0; return; }
+      if (t.closest("#lbPanel") || t.closest(".lb-top") || t.closest("button")) { S.touchX = 0; return; }
       S.touchX = e.touches[0].clientX; S.touchY = e.touches[0].clientY;
     }, { passive: true });
     lb.addEventListener("touchend", e => {
@@ -3471,9 +3085,6 @@ function bindStatic() {
       if (e.key === "ArrowLeft") { e.preventDefault(); const i = lbIndex(); if (i > 0) openLb(i - 1); return; }
       if (e.key === "ArrowRight") { e.preventDefault(); const i = lbIndex(); if (i >= 0 && i < S.lbList.length - 1) openLb(i + 1); return; }
       if (e.key === " " && !mod && tag !== "button" && tag !== "a" && tag !== "video" && tag !== "input" && tag !== "textarea") { e.preventDefault(); toggleSlideshow(); return; }
-      if (!mod && (e.key === "+" || e.key === "=")) { e.preventDefault(); zoomStep(1); return; }
-      if (!mod && (e.key === "-" || e.key === "_")) { e.preventDefault(); zoomStep(-1); return; }
-      if (!mod && e.key === "0") { e.preventDefault(); resetZoom(); return; }
       if (!mod && (e.key === "f" || e.key === "F")) { e.preventDefault(); toggleFullscreen(); return; }
       if (!mod && (e.key === "r" || e.key === "R")) { randomLb(); return; }
       if (e.key === "?") { e.preventDefault(); openShortcutsModal(); return; }
@@ -3493,7 +3104,7 @@ function bindStatic() {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "a" || e.key === "A") && S.selectMode && !typing) { e.preventDefault(); selectAllVisible(); return; }
     if (typing || mod) return;
     if (e.key === "?") { e.preventDefault(); openShortcutsModal(); return; }
-    if (e.key === "s" || e.key === "S") { if (S.nav !== "albums") { e.preventDefault(); toggleSelectMode(); } return; }
+    if (e.key === "s" || e.key === "S") { e.preventDefault(); toggleSelectMode(); return; }
     if (e.key === "r" || e.key === "R") { e.preventDefault(); openRandom(); return; }
   });
 
@@ -3509,8 +3120,6 @@ function bindStatic() {
     if (f) applyAvatarFile(f);
     avatarFile.value = "";
   });
-  const upAlbum = $("#upAlbum");
-  if (upAlbum) upAlbum.addEventListener("change", () => { U.albumId = upAlbum.value || null; });
   const upClose = $("#upClose");
   if (upClose) upClose.onclick = () => {
     const up = $("#uploader"); if (up) up.classList.add("hide");
@@ -3596,11 +3205,6 @@ function bindStatic() {
     if (!S.user) return;
     toast("Conexión restablecida", "ok", 2200);
     if (!S.lbOpen && !ST.open && !U.pumping) loadData(false);
-  });
-
-  /* Ajustes de ventana */
-  window.addEventListener("resize", () => {
-    if (S.lbOpen && Z.s > 1) zoomApply();
   });
 
   /* Enlaces directos */
