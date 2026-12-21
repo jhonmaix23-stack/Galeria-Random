@@ -2670,6 +2670,16 @@ function stopRT() {
    Eventos de la interfaz
    -------------------------------------------------------------------------- */
 function bindStatic() {
+  /* Sin zoom de página en móvil: pellizco, doble toque y gestos de Safari.
+     No afecta al desplazamiento normal ni a los controles de la galería. */
+  const blockGesture = e => { if (e.cancelable) e.preventDefault(); };
+  ["gesturestart", "gesturechange", "gestureend"].forEach(ev => {
+    document.addEventListener(ev, blockGesture, { passive: false });
+  });
+  document.addEventListener("touchmove", e => {
+    if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+
   /* Modal <dialog> */
   const md = $("#modal");
   if (md) {

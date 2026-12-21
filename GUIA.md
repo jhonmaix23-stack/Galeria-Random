@@ -162,7 +162,7 @@ apple-touch-icon.png
 
 Los archivos `.sql` y esta guía (`GUIA.md`) no hacen falta para que la web funcione, pero puedes subirlos también al repositorio; no contienen secretos y sirven de documentación.
 
-> **¿Actualizaste los archivos y no ves los cambios?** El service worker guarda la app en caché (`galeria-v5`). Tras publicar una versión nueva, recarga la página dos veces o fuerza la recarga (Ctrl+F5) para que se active la caché nueva. La próxima vez que abras la web con conexión se actualizará sola.
+> **¿Actualizaste los archivos y no ves los cambios?** El service worker guarda la app en caché (`galeria-v6`). Tras publicar una versión nueva, recarga la página dos veces o fuerza la recarga (Ctrl+F5) para que se active la caché nueva. La próxima vez que abras la web con conexión se actualizará sola.
 
 ---
 
@@ -257,6 +257,7 @@ Pulsa `?` en cualquier momento (o el botón de teclado de la barra lateral / vis
 - **Favoritas** son privadas de cada usuario; **reacciones** y **comentarios** los ve todo el mundo.
 - En **Apariencia** hay 18 temas (el de por defecto es *Crepúsculo*).
 - El **botón de actualizar** (flecha circular arriba) recarga los datos si alguien acaba de subir algo y no aparece; además hay actualización en vivo automática.
+- **Móvil (iPhone, Android, tabletas)**: la web está adaptada a pantallas con notch/Dynamic Island y barra de inicio (usa las áreas seguras de iOS/Android en modo instalado y en el navegador), bloquea el zoom táctil de la página (pellizco y doble toque) y mantiene los campos a 16 px para que iOS no haga zoom al escribir. En horizontal el visor se coloca en paralelo (foto/video a la izquierda y datos a la derecha) y la barra superior se compacta.
 
 ---
 
@@ -272,7 +273,7 @@ Pulsa `?` en cualquier momento (o el botón de teclado de la barra lateral / vis
 | El enlace de recuperar contraseña lleva a `localhost` o da error | Añade la dirección publicada en **Authentication → URL Configuration → Site URL** y **Redirect URLs**. |
 | Los comentarios/reacciones no aparecen en vivo | Ejecuta `schema.sql` otra vez (activa Realtime) y recarga con Ctrl+F5. |
 | No aparece «Instalar app» o no sale el aviso del navegador | Debe estar publicada con HTTPS y estar presentes `manifest.json`, `sw.js` y los iconos. Pulsa **Instalar app**: si el navegador no ofrece instalación nativa, se abre la ayuda con los pasos manuales. Si acabas de publicar, recarga dos veces. |
-| Tras publicar cambios sigo viendo la versión anterior | El service worker mantiene la caché `galeria-v5`. Recarga dos veces o pulsa Ctrl+F5; si hace falta, borra los datos del sitio en el navegador. |
+| Tras publicar cambios sigo viendo la versión anterior | El service worker mantiene la caché `galeria-v6`. Recarga dos veces o pulsa Ctrl+F5; si hace falta, borra los datos del sitio en el navegador. |
 | Quiero empezar de cero con las fotos | En Supabase → **Storage** borra los archivos del bucket `fotos` y en **Table Editor** vacía las tablas `media`, `comments`, `reactions`, `favorites` (no borres `profiles` ni usuarios si no quieres). |
 | Quiero borrar todos los usuarios | En Supabase → **Authentication → Users**. |
 
